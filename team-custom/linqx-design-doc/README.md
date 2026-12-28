@@ -1,4 +1,4 @@
-# linqx-design-doc (v0.2.0)
+# linqx-design-doc (v0.2.1)
 
 LINQX team plugin that produces commit-pinned, line-cited, Judge-verified technical design documents before implementation begins in `linqx-dev-loop`.
 
@@ -13,8 +13,12 @@ LINQX team plugin that produces commit-pinned, line-cited, Judge-verified techni
   - Round 5 is the final shot; a Round-5 FAIL pauses with `NEEDS_HUMAN` and surfaces `judge-report.md`.
 - **Human sign-off + `linqx-dev-loop` `S0 DESIGN-GATE` handoff**: explicit human approval (only after `JUDGE_VERDICT: PASS`) writes `.linqx/design/<work-item>/approved.md` (and `docs/designs/<work-item>/approved.md` if already on the feature branch, otherwise `linqx-dev-loop` `S2 BRANCH` commits it on the new feature branch).
 
+## What v0.2.1 adds
+- **Fresh `status.md` `UPDATED:` timestamp**: `scripts/check-design.sh --touch-status <status.md>` atomically sets `UPDATED:` to the current ISO-8601 time; the parent runs it after every `status.md` write (every Judge round, Diagnoser invocation, promotion, and approval).
+- **Top-of-doc `## Delta summary`**: the Builder writes a concise 5–10 line summary (delta vs. pinned codebase / raw request, and delta vs. previous version) after the Change log, so large specs are faster to review. `check-design.sh` requires it to be present before section 1 and non-empty.
+
 ## Layout
-- `.cursor-plugin/plugin.json` — plugin manifest (`0.2.0`)
+- `.cursor-plugin/plugin.json` — plugin manifest (`0.2.1`)
 - `rules/linqx-design-doc.mdc` — companion rule (`alwaysApply: false`)
 - `skills/linqx-design-doc/SKILL.md` — parent workflow (single source of truth)
 - `skills/linqx-design-doc/roles/` — `design-builder.md`, `design-judge.md`, `design-diagnoser.md`

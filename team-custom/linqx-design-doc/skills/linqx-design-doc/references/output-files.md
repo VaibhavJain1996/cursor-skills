@@ -1,4 +1,4 @@
-# linqx-design-doc output files (v0.2.0)
+# linqx-design-doc output files (v0.2.1)
 
 ## Working folder: `.linqx/design/<work-item>/` (local, git-ignored)
 
@@ -51,6 +51,11 @@ APPROVED_BY: none | <developer name / handle>
 APPROVED_AT: none | <ISO-8601 with timezone>
 UPDATED: <ISO-8601 with timezone>
 ```
+`UPDATED:` is the time of the **latest** `status.md` write, never an earlier one. After **every** write to `status.md` (initialization, every Judge round, every Diagnoser invocation, promotion to `design-vX.Y.md`, `NEEDS_HUMAN`, revision bump, and approval), the parent runs:
+```bash
+bash <skill-dir>/scripts/check-design.sh --touch-status .linqx/design/<work-item>/status.md
+```
+which atomically rewrites `UPDATED:` with `date '+%Y-%m-%dT%H:%M:%S%z'` (adds the line if missing) and prints the new value.
 
 ### `notes.md` deterministic markers (checked by `check-design.sh --notes`)
 Include these exact top-level lines in `notes.md` (use `none` when there is nothing to report):

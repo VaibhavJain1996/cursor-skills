@@ -171,6 +171,9 @@ Change summary (v0.1, 28 Dec 2026): fixture approved design.
 | Judge verdict | PASS (round 1, 28 Dec 2026) |
 | Status | Approved, **v0.1** |
 
+## Delta summary
+- frac-pro-ops: fixture approved design. Initial draft (v0.1).
+
 ## 1. Goals / Non-goals
 ## 2. Current state (with evidence)
 See `App.java` L10-20.

@@ -1,23 +1,32 @@
 #!/usr/bin/env bash
-# check-design.sh - deterministic structure and citation check for linqx-design-doc (v0.2.0).
+# check-design.sh - deterministic structure and citation check for linqx-design-doc (v0.2.1).
 # Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>
+#        check-design.sh --touch-status <status.md>   (refresh UPDATED: to the current ISO-8601 time)
 # Exit codes: 0 PASS, 1 FAIL, 2 usage/missing file.
 # Bash 3.2 compatible (macOS default bash + Linux bash).
 set -u
 
 approved=0
 notes_file=""
+touch_status=""
 file=""
+
+usage() { echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md> | check-design.sh --touch-status <status.md>"; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --approved) approved=1; shift ;;
     --notes)
       notes_file="${2:-}"
-      [ -n "$notes_file" ] || { echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>" >&2; exit 2; }
+      [ -n "$notes_file" ] || { usage >&2; exit 2; }
       shift 2
       ;;
-    -h|--help) echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>"; exit 0 ;;
+    --touch-status)
+      touch_status="${2:-}"
+      [ -n "$touch_status" ] || { usage >&2; exit 2; }
+      shift 2
+      ;;
+    -h|--help) usage; exit 0 ;;
     *)
       if [ -z "$file" ]; then
         file="$1"; shift
@@ -28,7 +37,27 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$file" ] && [ -f "$file" ] || { echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>" >&2; exit 2; }
+# --touch-status mode: atomically rewrite the UPDATED: line of status.md with the current time.
+# Run it after EVERY status.md write (init, every Judge round, Diagnoser invocation, promotion, approval).
+if [ -n "$touch_status" ]; then
+  if [ -n "$file" ] || [ -n "$notes_file" ] || [ "$approved" -eq 1 ]; then
+    echo "--touch-status cannot be combined with a design file, --notes, or --approved" >&2; exit 2
+  fi
+  [ -f "$touch_status" ] || { echo "Status file not found: $touch_status" >&2; exit 2; }
+  now="$(date '+%Y-%m-%dT%H:%M:%S%z')"
+  st_dir="$(dirname "$touch_status")"
+  st_tmp="$(mktemp "$st_dir/.status-touch.XXXXXX")" || { echo "Cannot create temp file in $st_dir" >&2; exit 2; }
+  if grep -qE '^UPDATED:' "$touch_status"; then
+    awk -v now="$now" '/^UPDATED:/ { print "UPDATED: " now; next } { print }' "$touch_status" > "$st_tmp" || { rm -f "$st_tmp"; exit 2; }
+  else
+    { cat "$touch_status"; printf 'UPDATED: %s\n' "$now"; } > "$st_tmp" || { rm -f "$st_tmp"; exit 2; }
+  fi
+  mv -f "$st_tmp" "$touch_status" || { rm -f "$st_tmp"; echo "Cannot update $touch_status" >&2; exit 2; }
+  echo "UPDATED: $now"
+  exit 0
+fi
+
+[ -n "$file" ] && [ -f "$file" ] || { usage >&2; exit 2; }
 if [ -n "$notes_file" ] && [ ! -f "$notes_file" ]; then
   echo "Notes file not found: $notes_file" >&2
   exit 2
@@ -62,6 +91,21 @@ for pair in "1:Goals" "2:Current state" "4:Detailed design" "5:Component-by-comp
 done
 
 if grep -qE "^## Open questions" "$file"; then pass "Open questions present"; else bad "Open questions section missing (^## Open questions)"; fi
+
+# ## Delta summary: present, before section 1, and non-empty.
+delta_line="$(grep -nE '^## Delta summary[[:space:]]*$' "$file" | head -n 1 | cut -d: -f1)"
+sec1_line="$(grep -nE '^## 1\. ' "$file" | head -n 1 | cut -d: -f1)"
+if [ -z "$delta_line" ]; then
+  bad "## Delta summary section missing"
+else
+  if [ -n "$sec1_line" ] && [ "$delta_line" -gt "$sec1_line" ]; then
+    bad "## Delta summary must appear before section 1 (top of doc)"
+  else
+    pass "## Delta summary present before section 1"
+  fi
+  delta_body="$(awk 'NR <= d { next } /^#{1,2} / { exit } { print }' d="$delta_line" "$file" | grep -vE '^[[:space:]]*$' || true)"
+  if [ -n "$delta_body" ]; then pass "## Delta summary is non-empty"; else bad "## Delta summary is empty"; fi
+fi
 
 # Line citations in section 2 (Current state).
 sec2="$(awk '/^## 2\. /{f=1;next} /^## /{f=0} f' "$file")"

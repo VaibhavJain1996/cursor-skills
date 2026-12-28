@@ -4,10 +4,10 @@ description: "Use when a technical design document is requested for a work item,
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.2.0
+  version: 0.2.1
 ---
 
-# LINQX Technical Design Document (v0.2.0)
+# LINQX Technical Design Document (v0.2.1)
 
 You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pinned, line-cited, **Judge-verified** technical design document in the stable core template plus relevant section packs, and hand it off to `linqx-dev-loop` `S0 DESIGN-GATE` after explicit human sign-off.
 
@@ -48,6 +48,7 @@ You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pin
 3. Record exact `<repo> @ <sha> (<branch>, committed <date>, pin_reason: ...)` for every target repo. Run `git fetch` read-only if needed; never check out or switch branches.
 4. **Read-only architecture graph lookup:** If `graph/` exists in any pinned repo, inspect `graph/_modules.yaml` and relevant `graph/<module>.yaml` files to map touched modules and cross-repo edges. Record any mismatch between `graph/` and live pinned code under `GRAPH_DRIFT:` in `notes.md` (use `GRAPH_DRIFT: none` when clean).
 5. Initialize `status.md` and `notes.md` per [references/output-files.md](references/output-files.md).
+6. **`status.md` timestamp rule (every write):** whenever you create or update `status.md` — initialization, every Judge round, every Diagnoser invocation, promotion, `NEEDS_HUMAN`, a revision bump, and approval — finish that write by running `bash <skill-dir>/scripts/check-design.sh --touch-status .linqx/design/<work-item>/status.md`. It atomically sets `UPDATED:` to the current ISO-8601 time (`date '+%Y-%m-%dT%H:%M:%S%z'`). Never carry an earlier `UPDATED:` value over from a previous write.
 
 ### Step 3 — Evidence Gathering & Mandatory Step 3c Verification Pass (Design Builder)
 Dispatch the **Design Builder** ([roles/design-builder.md](roles/design-builder.md)) with `model: auto`, `request.md`, `notes.md`, pinned SHAs, [references/template.md](references/template.md), and the active pack files from `references/packs/`.
@@ -64,7 +65,7 @@ Before emitting any draft, the Builder **must** complete **Step 3c — Mandatory
 
 ### Step 4 — Draft & Deterministic Check (Design Builder + Parent)
 - **Step 4a (Parent):** Ensure `review-vX.Y/round-N/` exists.
-- **Builder** writes the draft to `.linqx/design/<work-item>/review-vX.Y/round-N/draft.md` (internal rounds never burn `design-v0.1.md`..`v0.5.md`).
+- **Builder** writes the draft to `.linqx/design/<work-item>/review-vX.Y/round-N/draft.md` (internal rounds never burn `design-v0.1.md`..`v0.5.md`), always including a concise `## Delta summary` at the top (see [references/template.md](references/template.md)).
 - Run `bash <skill-dir>/scripts/check-design.sh --notes .linqx/design/<work-item>/notes.md .linqx/design/<work-item>/review-vX.Y/round-N/draft.md` and capture its output for the Judge.
 
 ### Step 5b — Independent 3-Role, 5-Round Builder / Judge / Diagnoser Loop (Parent)
@@ -74,7 +75,7 @@ For `round = 1..5`:
 1. **Dispatch fresh read-only Design Judge** ([roles/design-judge.md](roles/design-judge.md), `model: auto`, **never resumed**).
    - Give it ONLY: `request.md`, pinned repo SHAs, `review-vX.Y/round-N/draft.md`, `notes.md`, `check-design.sh --notes` output, and (on Round 2+ only) the prior round's `FAIL_IDS` list (never Builder prose or reasoning).
    - Judge writes `review-vX.Y/round-N/judge-report.md` (also mirrored to `review-vX.Y/judge-report.md`) with `JUDGE_VERDICT: PASS | FAIL`, `FAIL_IDS`, and `NEEDS_DIAGNOSIS: yes | no`.
-2. **Update `status.md`** with `JUDGE_VERDICT`, `JUDGE_ROUND: N`, and `DIAGNOSER_INVOKED`.
+2. **Update `status.md`** with `JUDGE_VERDICT`, `JUDGE_ROUND: N`, and `DIAGNOSER_INVOKED`, then refresh `UPDATED:` with `check-design.sh --touch-status`.
 3. **If `JUDGE_VERDICT: PASS`:**
    - Promote `review-vX.Y/round-N/draft.md` → `.linqx/design/<work-item>/design-vX.Y.md` (with `| Judge verdict | PASS (round N, <date>) |`).
    - Proceed to **Step 6 (Present to Developer)**.
@@ -83,7 +84,7 @@ For `round = 1..5`:
      - (a) any `FAIL_ID` repeats from an earlier round, OR
      - (b) Judge emitted `NEEDS_DIAGNOSIS: yes`, OR
      - (c) a `REQ_FIDELITY` failure occurred.
-   - When invoked, Diagnoser writes `review-vX.Y/round-N/fix-plan.md` (mirrored to `review-vX.Y/fix-plan.md`); Builder revises into `round-(N+1)/draft.md` following `fix-plan.md`.
+   - When invoked, Diagnoser writes `review-vX.Y/round-N/fix-plan.md` (mirrored to `review-vX.Y/fix-plan.md`); Builder revises into `round-(N+1)/draft.md` following `fix-plan.md`. Record the invocation in `status.md` `DIAGNOSER_INVOKED` and refresh `UPDATED:` with `check-design.sh --touch-status`.
    - **On a clear, first-time non-`REQ_FIDELITY` FAIL** (`NEEDS_DIAGNOSIS: no`, no repeated `FAIL_ID`): skip Diagnoser and send Builder directly back to revise into `round-(N+1)/draft.md` using the Judge's exact `§X.Y:L#` and code `path:L#` feedback.
 5. **If `JUDGE_VERDICT: FAIL` and `round == 5`:**
    - Round 5 is the final shot. Set `STATUS: NEEDS_HUMAN` in `status.md`, copy `round-5/draft.md` to `design-vX.Y.md` (keeping `Judge verdict: FAIL (round 5, <date>)`), and surface `review-vX.Y/judge-report.md` to the developer. **Do not proceed to Step 7.**
@@ -99,7 +100,7 @@ Allowed **ONLY** when `JUDGE_VERDICT: PASS` AND the developer gives explicit app
    - `| Status | Approved, **vX.Y** |`
    - `| Judge verdict | PASS (round N, <date>) |`
 2. Write `.linqx/design/<work-item>/approved.md` and verify it passes `bash <skill-dir>/scripts/check-design.sh --approved --notes .linqx/design/<work-item>/notes.md .linqx/design/<work-item>/approved.md`.
-3. Update `status.md`: `STATUS: APPROVED`, `APPROVED_BY: <developer>`, `APPROVED_AT: <ISO-8601>`.
+3. Update `status.md`: `STATUS: APPROVED`, `APPROVED_BY: <developer>`, `APPROVED_AT: <ISO-8601>`, then refresh `UPDATED:` with `check-design.sh --touch-status`.
 4. **Chicken-and-egg resolution:**
    - If the repo is **already** on this work item's feature branch, also copy `.linqx/design/<work-item>/approved.md` to `docs/designs/<work-item>/approved.md`.
    - If not yet on the feature branch (the normal case before `linqx-dev-loop`), leave it at `.linqx/design/<work-item>/approved.md`: `linqx-dev-loop` `S0 DESIGN-GATE` validates it before `S1 REQUEST`/`S2 BRANCH`, and `S2 BRANCH` commits it to `docs/designs/<work-item>/approved.md` on the new feature branch.

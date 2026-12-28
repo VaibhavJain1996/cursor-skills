@@ -9,7 +9,7 @@ J="$SK/roles/design-judge.md"
 D="$SK/roles/design-diagnoser.md"
 B="$SK/roles/design-builder.md"
 
-assert_file_contains "SKILL version 0.2.0" "$S" "version: 0.2.0"
+assert_file_contains "SKILL version 0.2.1" "$S" "version: 0.2.1"
 assert_file_contains "SKILL immutable request.md" "$S" "request.md"
 assert_file_contains "SKILL precedence rule" "$S" "Developer prompt narrows or overrides ADO"
 assert_file_contains "SKILL Step 3c verification pass" "$S" "Step 3c"
@@ -39,4 +39,9 @@ for h in "| Section packs |" "| Judge verdict |" "## 1. Goals" "## 2. Current st
   assert_file_contains "template has $h" "$T" "$h"
 done
 assert_file_contains "template splits AI implementation" "$T" "AI implementation (linqx-dev-loop)"
+assert_file_contains "SKILL requires --touch-status on status writes" "$S" "--touch-status"
+assert_file_contains "output-files documents --touch-status" "$O" "--touch-status"
+assert_file_contains "template has ## Delta summary" "$T" "## Delta summary"
+assert_file_contains "Builder populates ## Delta summary" "$B" "## Delta summary"
+assert_file_contains "Judge checks ## Delta summary" "$J" "## Delta summary"
 finish

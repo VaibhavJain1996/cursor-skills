@@ -26,4 +26,36 @@ bash "$CHECK" "$FIX/uncited-current-state.md" | grep -q "no line citations" && o
 [ "$(run)" = 2 ] && ok "no argument is a usage error (exit 2)" || fail "no argument is a usage error (exit 2)"
 [ "$(run "$FIX/does-not-exist.md")" = 2 ] && ok "missing file is exit 2" || fail "missing file is exit 2"
 [ "$(run --notes "$FIX/does-not-exist.md" "$FIX/valid-draft.md")" = 2 ] && ok "missing notes file is exit 2" || fail "missing notes file is exit 2"
+# v0.2.1: ## Delta summary
+[ "$(run "$FIX/missing-delta-summary.md")" = 1 ] && ok "missing Delta summary fails" || fail "missing Delta summary fails"
+bash "$CHECK" "$FIX/missing-delta-summary.md" | grep -q "Delta summary section missing" && ok "missing Delta summary is named" || fail "missing Delta summary is named"
+[ "$(run "$FIX/empty-delta-summary.md")" = 1 ] && ok "empty Delta summary fails" || fail "empty Delta summary fails"
+bash "$CHECK" "$FIX/empty-delta-summary.md" | grep -q "Delta summary is empty" && ok "empty Delta summary is named" || fail "empty Delta summary is named"
+[ "$(run "$FIX/misplaced-delta-summary.md")" = 1 ] && ok "Delta summary after section 1 fails" || fail "Delta summary after section 1 fails"
+bash "$CHECK" "$FIX/misplaced-delta-summary.md" | grep -q "must appear before section 1" && ok "misplaced Delta summary is named" || fail "misplaced Delta summary is named"
+bash "$CHECK" "$FIX/valid-draft.md" | grep -q "OK:   ## Delta summary is non-empty" && ok "valid draft reports non-empty Delta summary" || fail "valid draft reports non-empty Delta summary"
+[ "$(run --approved "$FIX/valid-approved.md")" = 0 ] && ok "approved doc with Delta summary passes --approved" || fail "approved doc with Delta summary passes --approved"
+
+# v0.2.1: --touch-status refreshes UPDATED:
+TS_DIR="$(mktemp -d)"
+ST="$TS_DIR/status.md"
+printf 'WORK_ITEM: 149971\nSTATUS: IN_REVIEW\nUPDATED: 2026-12-28T13:10:00+0530\nAPPROVED_BY: none\n' > "$ST"
+bash "$CHECK" --touch-status "$ST" >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && ok "--touch-status exits 0" || fail "--touch-status exits 0" "exit $rc"
+grep -q '^UPDATED: 2026-12-28T13:10:00+0530$' "$ST" && fail "--touch-status replaces stale UPDATED" || ok "--touch-status replaces stale UPDATED"
+grep -qE '^UPDATED: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{4}$' "$ST" && ok "UPDATED is ISO-8601 with timezone" || fail "UPDATED is ISO-8601 with timezone" "$(grep '^UPDATED:' "$ST")"
+[ "$(grep -c '^UPDATED:' "$ST")" = 1 ] && ok "exactly one UPDATED line" || fail "exactly one UPDATED line"
+grep -q '^WORK_ITEM: 149971$' "$ST" && grep -q '^APPROVED_BY: none$' "$ST" && ok "--touch-status leaves other status lines intact" || fail "--touch-status leaves other status lines intact"
+[ "$(grep -c '' "$ST")" = 4 ] && ok "--touch-status keeps line count" || fail "--touch-status keeps line count"
+ls -a "$TS_DIR" | grep -q 'status-touch' && fail "--touch-status leaves no temp file" || ok "--touch-status leaves no temp file"
+printf 'WORK_ITEM: 1\nSTATUS: DRAFT\n' > "$ST"
+bash "$CHECK" --touch-status "$ST" >/dev/null 2>&1 && grep -qE '^UPDATED: ' "$ST" && ok "--touch-status adds missing UPDATED line" || fail "--touch-status adds missing UPDATED line"
+bash "$CHECK" --touch-status "$TS_DIR/nope.md" >/dev/null 2>&1; rc=$?
+[ "$rc" = 2 ] && ok "--touch-status missing file is exit 2" || fail "--touch-status missing file is exit 2" "exit $rc"
+bash "$CHECK" --touch-status >/dev/null 2>&1; rc=$?
+[ "$rc" = 2 ] && ok "--touch-status without path is exit 2" || fail "--touch-status without path is exit 2" "exit $rc"
+bash "$CHECK" --touch-status "$ST" "$FIX/valid-draft.md" >/dev/null 2>&1; rc=$?
+[ "$rc" = 2 ] && ok "--touch-status combined with design file is exit 2" || fail "--touch-status combined with design file is exit 2" "exit $rc"
+rm -rf "$TS_DIR"
+
 finish

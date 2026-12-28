@@ -20,6 +20,15 @@ Change summary (v0.1, 28 Dec 2026): add district filter to the districts list en
 |---|---|---|
 | 28 Dec 2026 | v0.1 | First draft |
 
+## Delta summary
+**Delta vs. pinned codebase / raw request**
+| Repo | What changes | Already in place | Key risks / open decisions |
+|---|---|---|---|
+| frac-pro-ops | Optional `districtId` filter on the districts list endpoint | none | Whether multiple district ids are accepted (Open question 1) |
+
+**Delta vs. previous version**
+- Initial draft (v0.1).
+
 # Technical Design Document: District filter
 
 ## 1. Goals / Non-goals

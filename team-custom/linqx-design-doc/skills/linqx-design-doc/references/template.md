@@ -1,6 +1,6 @@
 # LINQX design document template (Stable Core + Section Packs)
 
-Fill this stable core in exact order, replacing every `<...>` placeholder. Keep the headings verbatim: `scripts/check-design.sh` checks the metadata fields (including `Section packs` and `Judge verdict`), sections 1–7, **Open questions**, line citations in section 2, `not found (checked patterns: ...)` format, and section 7 wording.
+Fill this stable core in exact order, replacing every `<...>` placeholder. Keep the headings verbatim: `scripts/check-design.sh` checks the metadata fields (including `Section packs` and `Judge verdict`), the `## Delta summary` section (present before section 1 and non-empty), sections 1–7, **Open questions**, line citations in section 2, `not found (checked patterns: ...)` format, and section 7 wording.
 
 - **Section packs:** Select 0+ packs from `references/packs/` (`ui-change`, `backend-service`, `cross-repo-integration`, `ai-prompt-mcp`, or `none` for minimal/general work items) and fold their required subsections into Sections 2, 4, 5, and 6.
 - **Section 3** appears only when there is an architectural boundary or cross-service/cross-repo change; otherwise write `Not applicable: single component.` under it.
@@ -31,6 +31,17 @@ Change summary (vX.Y, DD Mon YYYY): <one line: what changes and where>
 | Date | Version | Change |
 |---|---|---|
 | <date> | v0.1 | First draft |
+
+## Delta summary
+Short scannable summary for human review (about 5–10 lines), written by the Builder on every draft and kept in sync with the body.
+
+**Delta vs. pinned codebase / raw request**
+| Repo | What changes | Already in place | Key risks / open decisions |
+|---|---|---|---|
+| <repo> | <what this design changes> | <requested behaviour already present, with file:line, or none> | <key risk or open decision, or none> |
+
+**Delta vs. previous version**
+- Initial draft (v0.1). *(On revisions: concise list of what changed since vX.(Y-1), e.g. Judge fixes applied.)*
 
 # Technical Design Document: <title>
 
