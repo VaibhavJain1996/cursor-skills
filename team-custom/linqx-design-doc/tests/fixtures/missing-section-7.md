@@ -1,4 +1,4 @@
-Change summary (v0.1, 23 Dec 2026): add district filter to the districts list endpoint.
+Change summary (v0.1, 28 Dec 2026): add district filter to the districts list endpoint.
 
 | Field | Value |
 |---|---|
@@ -7,24 +7,26 @@ Change summary (v0.1, 23 Dec 2026): add district filter to the districts list en
 | Parent | Feature 170000 "Districts" |
 | Related | none |
 | Area path | LINQX |
-| Codebase | frac-pro-ops @ `d218ae61bb58653a5185f4ae4cb1b79989067381` (`origin/unified_production`, committed 20 Dec 2026) |
+| Codebase | frac-pro-ops @ `d218ae61bb58653a5185f4ae4cb1b79989067381` (`origin/unified_production`, committed 20 Dec 2026, pin_reason: default) |
+| Section packs | backend-service |
+| Judge verdict | PENDING |
 | Author | developer |
 | Reviewers | tech lead |
-| Date | 23 Dec 2026 |
+| Date | 28 Dec 2026 |
 | Status | Draft, **v0.1** |
 
 ### Change log
 | Date | Version | Change |
 |---|---|---|
-| 23 Dec 2026 | v0.1 | First draft |
+| 28 Dec 2026 | v0.1 | First draft |
 
 # Technical Design Document: District filter
 
 ## 1. Goals / Non-goals
 ### 1.1 Goals (from US 171447 acceptance criteria)
-| # | AC group | AC text |
-|---|---|---|
-| AC1 | Listing | The list can be filtered by district |
+| # | AC group | AC text | Source |
+|---|---|---|---|
+| AC1 | Listing | The list can be filtered by district | ADO |
 ### 1.2 Non-goals
 - Export changes
 

@@ -35,7 +35,7 @@
 # read, printed or stored here. Windows: run it as `bash <path>/pr-preflight.sh` from Git Bash.
 set -euo pipefail
 
-work_item="" repo="" source_branch="" base="" loop_dir="" target_env="" base_branch="" push="no"
+work_item="" repo="" source_branch="" base="" loop_dir="" target_env="" base_branch="" design_path="" parent_story="" push="no"
 
 usage() { sed -n '2,31p' "$0"; exit 2; }
 
@@ -47,7 +47,9 @@ while [ $# -gt 0 ]; do
     --base)       base="${2:-}"; shift 2 ;;
     --loop-dir)   loop_dir="${2:-}"; shift 2 ;;
     --target-env) target_env="${2:-}"; shift 2 ;;
-    --base-branch) base_branch="${2:-}"; shift 2 ;;
+    --base-branch)  base_branch="${2:-}"; shift 2 ;;
+    --design-path)  design_path="${2:-}"; shift 2 ;;
+    --parent-story) parent_story="${2:-}"; shift 2 ;;
     --push)       push="yes"; shift ;;
     -h|--help)    usage ;;
     *) echo "unknown argument: $1" >&2; usage ;;
@@ -74,6 +76,10 @@ done
 here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 progress="$loop_dir/progress.md"
 check_out="$(bash "$here/check-progress.sh" "$progress" 2>&1)" || { echo "$check_out; refusing" >&2; exit 3; }
+dg_args=("$work_item" --waiver-file "$loop_dir/request.md")
+[ -n "$design_path" ] && dg_args+=(--design-path "$design_path")
+[ -n "$parent_story" ] && dg_args+=(--parent-story "$parent_story")
+dg_out="$(bash "$here/check-design-gate.sh" "${dg_args[@]}" 2>&1)" || { echo "$dg_out; refusing" >&2; exit 3; }
 last_state="" last_pass=""
 while IFS= read -r line || [ -n "$line" ]; do
   line="${line%$'\r'}"

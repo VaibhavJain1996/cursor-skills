@@ -158,7 +158,33 @@ mk_pf_repo() {
   PF_BASE="$(git rev-parse HEAD)"
   if [ "$1" = chat-ai ]; then work="story/us-164772-genie-fallback"; else work="164772-fix-sync"; fi
   git checkout -q -b "$work"
-  echo change > change.txt; git add change.txt; git commit -q -m "AB#164772 change"
+  mkdir -p docs/designs/164772
+  cat > docs/designs/164772/approved.md <<'DESIGN_EOF'
+Change summary (v0.1, 28 Dec 2026): fixture approved design.
+
+| Field | Value |
+|---|---|
+| Title | Fixture story (US 164772) |
+| Story | 164772 (User Story, Active, rev 1) |
+| Codebase | frac-pro-ops @ `abc1234` (`origin/unified_production`, committed 28 Dec 2026, pin_reason: default) |
+| Section packs | backend-service |
+| Judge verdict | PASS (round 1, 28 Dec 2026) |
+| Status | Approved, **v0.1** |
+
+## 1. Goals / Non-goals
+## 2. Current state (with evidence)
+See `App.java` L10-20.
+## 3. Architectural boundary
+Not applicable.
+## 4. Detailed design
+## 5. Component-by-component change list
+## 6. Testing, rollout & backward compatibility
+## 7. Effort estimate proposal (AI-assisted, not an ADO estimate)
+Proposal only, not an ADO estimate. Assumes linqx-dev-loop AI execution.
+## Open questions
+None.
+DESIGN_EOF
+  echo change > change.txt; git add change.txt docs/designs/164772/approved.md; git commit -q -m "AB#164772 change"
   PF_WORK="$work"
   if [ "$1" = frac-pro-ops ]; then
     for env in qa uat preprod; do

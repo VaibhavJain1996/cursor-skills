@@ -8,5 +8,5 @@ alwaysApply: false
 - An ID together with an action verb counts as development. Resuming or answering a paused loop counts.
 - Not development: questions ("how does", "explain", "what is"), reviews, research, docs, ADRs, estimations, or an ID with no action verb.
 
-If yes: load the **linqx-dev-loop** skill (`skills/linqx-dev-loop/SKILL.md` in this plugin) and follow it as the parent orchestrator, starting at setup. If no: do nothing and leave the session alone. If unsure: ask one yes/no question. Sub-agents (Builder, Judge, Diagnoser) ignore this rule.
+If yes: load the **linqx-dev-loop** skill (`skills/linqx-dev-loop/SKILL.md` in this plugin) and follow it as the parent orchestrator, starting at **S0 DESIGN-GATE** (mandatory approved, Judge-verified design from `linqx-design-doc` before `S1 REQUEST` / `S2 BRANCH`). If no: do nothing and leave the session alone. If unsure: ask one yes/no question. Sub-agents (Builder, Judge, Diagnoser) ignore this rule.
 Do not restate or improvise the skill's content here; the skill is the single source of truth.

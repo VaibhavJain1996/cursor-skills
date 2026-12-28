@@ -1,96 +1,105 @@
 ---
 name: linqx-design-doc
-description: "Use when a design document is requested for a LINQX work item, user story or feature in frac-pro-ops or chat-ai, e.g. 'write a design doc for US 171447', 'design this story', 'technical design for AB#<id>', 'revise the design for 150368', or before linqx-dev-loop when no approved design exists yet. Not for ADRs, code implementation, or PR reviews."
+description: "Use when a technical design document is requested for a work item, user story, feature or change (e.g. 'write a design doc for US 171447', 'design this story', 'technical design for AB#...'), or before linqx-dev-loop when no approved, Judge-verified design exists yet. Not for ADRs (linqx-adr) or architecture diagrams alone (c4-architecture)."
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.1.0
+  version: 0.2.0
 ---
 
-# LINQX design document
+# LINQX Technical Design Document (v0.2.0)
 
-Turns an Azure DevOps (ADO) user story, or pasted story text, into a versioned LINQX design document, grounded in read-only, line-cited evidence from a pinned branch, and hands the approved design to **linqx-dev-loop**. It runs **before** linqx-dev-loop and writes no product code.
+You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pinned, line-cited, **Judge-verified** technical design document in the stable core template plus relevant section packs, and hand it off to `linqx-dev-loop` `S0 DESIGN-GATE` after explicit human sign-off.
 
-Files and layout: [references/output-files.md](references/output-files.md). Template: [references/template.md](references/template.md). Checker: [scripts/check-design.sh](scripts/check-design.sh).
-
-`<work-item>` = the bare ADO ID (e.g. `171447`), the same ID linqx-dev-loop uses. Pasted story with no ID: `story-<short-slug>`.
+## Strict ownership & separation of roles
+- **Parent owns Steps 1, 2, 4a, and 7.** Sub-agents never chat with the developer, never re-fetch mutable ADO state, and never approve or promote a design.
+- **Three separate sub-agent roles** (never collapsed into one agent):
+  1. **Design Builder** ([roles/design-builder.md](roles/design-builder.md)) — inspects pinned code, runs the Step 3c Verification Pass, and writes/revises `review-vX.Y/round-N/draft.md`.
+  2. **Design Judge** ([roles/design-judge.md](roles/design-judge.md)) — **fresh, read-only** sub-agent (`model: auto`, never resumed). Independently spot-checks live pinned code against `request.md` (Criterion #0 Raw-Request Fidelity) and the 5-part Acceptance Bar; writes `review-vX.Y/judge-report.md`.
+  3. **Design Diagnoser** ([roles/design-diagnoser.md](roles/design-diagnoser.md)) — **conditional** (`model: auto`, rounds 1–4 only). Invoked ONLY when a `FAIL_ID` repeats across rounds, `NEEDS_DIAGNOSIS: yes`, or `REQ_FIDELITY` fails; writes `review-vX.Y/fix-plan.md`.
+- **Read-only everywhere except `.linqx/design/<work-item>/`** (and `docs/designs/<work-item>/approved.md` at Step 7 if already on the feature branch). Never edit product code, never write to ADO, never push, never touch branches.
 
 ## Workflow
 
-### 1. ADO intake (read-only)
-- Take the story ID / URL and read it with the ADO MCP (`user-ado`), read-only. If ADO is unavailable, use pasted story text and record `source: pasted text` in `notes.md`.
-- Read the title, description, acceptance criteria numbered `AC1..ACn` (keep the story's AC groups), comments (**later comments override the description**), parent Feature, related / predecessor stories and their comments, and attachments.
-- A Task or Bug: use its parent story. A Task/Bug, or a story with no testable ACs: list that under **Open questions**.
-- If the developer provides an existing draft design (a file, link or pasted text), start from it and **refine / enhance it** against the pinned-branch evidence from steps 2–3; keep what the evidence supports and correct or cite what it doesn't. Record it as a source in `notes.md`.
+### Step 1 — Parameterized Intake & Immutable `request.md` (Parent)
+1. Ensure `.linqx/` is in `.git/info/exclude` (never commit `.linqx/`). Create `.linqx/design/<work-item>/`.
+2. Read the work item (read-only via ADO MCP or the developer's prompt): title, type, state, parent, related items, acceptance criteria, and chronological comments.
+3. Build the structured intake block:
+   - `work_item_id`, `work_item_source` (`ado` | `prompt-only` | `other`), `work_item_type` (`user-story` | `bug` | `task` | `feature`)
+   - `target_repos[]` (list of repos; filled with `pin_branch`, `pin_sha`, `pin_reason` in Step 2)
+   - `feedback_sources[]` (ADO comments, UAT feedback, attachments)
+   - `section_packs[]` — select 0+ packs from `references/packs/`:
+     - `ui-change` ([references/packs/ui-change.md](references/packs/ui-change.md))
+     - `backend-service` ([references/packs/backend-service.md](references/packs/backend-service.md))
+     - `cross-repo-integration` ([references/packs/cross-repo-integration.md](references/packs/cross-repo-integration.md))
+     - `ai-prompt-mcp` ([references/packs/ai-prompt-mcp.md](references/packs/ai-prompt-mcp.md))
+     - `none` for minimal/general single-component work items.
+4. **Write immutable `.linqx/design/<work-item>/request.md`** containing:
+   - Explicit precedence rule: **Developer prompt narrows or overrides ADO description/ACs; newer ADO comments override older description/ACs.**
+   - The parameterized intake block.
+   - The **verbatim developer prompt** (never summarized or paraphrased).
+   - The **raw ADO story, ACs, and chronological comments**.
+   - **Pass `request.md` directly to Builder, Judge, and Diagnoser — never only an intake summary.**
+5. **Binary attachment rule:** Attempt text extraction where possible (PDF/DOCX/text). For any binary attachment (screenshot, video, unreadable PDF/PPTX) that cannot be read, log its filename, date, and potential impact under `UNREAD_ATTACHMENTS:` in `notes.md`, and raise an Open question when it may contain ACs, mockups, or UAT evidence.
 
-### 2. Pin branch and commit
-- Analyse the branch the developer names. Otherwise use the linqx-branching-strategy defaults: `unified_production` for frac-pro-ops, `xena-qa` for chat-ai (`xena-uat` if the developer says the work targets UAT). If this work item's feature branch already exists and has no commits yet, its base is the pin.
-- Read with `git fetch` + `git show <sha>:<path>` / `git grep <pattern> <sha>` (no checkout needed, nothing modified). Record repo, branch and full SHA per repo in the metadata table and `notes.md`.
-- Never commit, push, check out or change branches while authoring.
+### Step 2 — Branch & Commit Pin + Read-Only Graph Lookup (Parent)
+1. **Default branch pin:** Follow **linqx-branching-strategy** for LINQX repos (e.g. `origin/unified_production` for `frac-pro-ops`; `origin/xena-qa` or `origin/xena-uat` for `chat-ai`), or the repo's default base branch for non-LINQX repos. Record `pin_reason: default`.
+2. **UAT/QA branch-pin rule:** When the work item or comments show the feature is already deployed to UAT/QA and absent from `unified_production`, pin the UAT/QA branch (`origin/unified_uat` or `origin/unified_qa`), record `pin_reason: uat-deployed` in `request.md`, `status.md`, and `notes.md`, and add an Open question asking the developer to confirm the pin.
+3. Record exact `<repo> @ <sha> (<branch>, committed <date>, pin_reason: ...)` for every target repo. Run `git fetch` read-only if needed; never check out or switch branches.
+4. **Read-only architecture graph lookup:** If `graph/` exists in any pinned repo, inspect `graph/_modules.yaml` and relevant `graph/<module>.yaml` files to map touched modules and cross-repo edges. Record any mismatch between `graph/` and live pinned code under `GRAPH_DRIFT:` in `notes.md` (use `GRAPH_DRIFT: none` when clean).
+5. Initialize `status.md` and `notes.md` per [references/output-files.md](references/output-files.md).
 
-### 3. Read-only architecture graph lookup, then codebase inspection with evidence
-**3a. Architecture graph (read-only), at the start of inspection.**
-- Check whether `graph/` exists on the pinned SHA (`git ls-tree <sha> graph/`). If it does, read `graph/_modules.yaml` (mapped / unmapped modules), `graph/_shared.yaml` (shared platform nodes such as the gateway) and the `graph/<module>.yaml` files for the modules the story touches, including modules that call them or are called by them (cross-module edges). All reads use `git show <sha>:graph/<file>`.
-- Use the graph to map the impacted backend services, Angular UI screens, API endpoints (and gateway routes), Kafka topics and MongoDB collections, plus cross-module callers and edges.
-- The graph is a **map, not evidence**: verify every behaviour you cite line-by-line against the actual source files on the pinned SHA (3b).
-- **Strictly read-only:** never create, edit, move or delete anything under `graph/`. During design authoring `graph/` is read-only; linqx-dev-loop's Builder updates it later, during implementation.
-- In `notes.md`, list the graph files consulted, or note that `graph/` is not present on the pinned branch (then inspect the source directly). Flag any drift between `graph/` and the source (missing node, wrong route, stale edge, module not mapped yet) under `notes.md` and **Open questions**; do not fix it in `graph/`.
+### Step 3 — Evidence Gathering & Mandatory Step 3c Verification Pass (Design Builder)
+Dispatch the **Design Builder** ([roles/design-builder.md](roles/design-builder.md)) with `model: auto`, `request.md`, `notes.md`, pinned SHAs, [references/template.md](references/template.md), and the active pack files from `references/packs/`.
 
-**3b. Codebase inspection.**
-- Every claim about current behaviour cites `path` + line(s) on the pinned SHA (e.g. `field-ticket-deviation.component.ts` L460–502).
-- If something can't be found, write **"not found"** (and list it in `notes.md` under Not verified); never guess.
-- Cover the request flow across the backend services, the Angular 9.1 UI (fracproop-ui) and chat-ai / MCP, as applicable.
+Before emitting any draft, the Builder **must** complete **Step 3c — Mandatory Verification Pass (all 7 audit checks)**:
+1. **Getter / symbol-aware search before `"not found"`:** Search language idioms (Java `get<Field>()` / `set<Field>()` / `is<Field>()`, TypeScript aliases/re-exports, Python dict keys/attrs) across source AND test files before claiming code or tests are missing. Every `"not found"` claim **must** include `(checked patterns: <patterns>)`.
+2. **End-to-end UI click/event handler tracing:** Trace every UI action from template binding (`(click)`, `(ngSubmit)`, etc.) → component method → actual execution (client-side library such as `html2canvas`/`jsPDF` vs. HTTP service → backend endpoint). Never guess which backend endpoint a button calls.
+3. **Live-code root-cause check before Open questions:** Before punting user/UAT/comment feedback to `## Open questions`, inspect live pinned code to see if the root cause is already visible in code; if it is, cite `file:line` and state the concrete root cause.
+4. **Exact AC-wording vs. live-code check:** Never mark an AC `"Already present"` without quoting the exact AC wording alongside live `file:line` evidence and verifying semantics (signed vs. absolute values, units, rounding, scope/filters). Ensure Section 4 and Section 6 UAT checklist agree semantically.
+5. **UAT/QA pin rule recorded:** If `pin_reason: uat-deployed`, document it in metadata `Codebase` and raise confirmation in `## Open questions`.
+6. **Binary attachment rule recorded:** Mirror every non-`none` `UNREAD_ATTACHMENTS:` entry from `notes.md` into `## Open questions`.
+7. **Graph drift recorded:** Mirror every non-`none` `GRAPH_DRIFT:` entry from `notes.md` into `## Open questions`.
+8. **Verify or mark unverified:** Every current-state or gap claim must either carry a pinned `file:line` citation, `not found (checked patterns: ...)`, or an explicit `unverified (<reason>)` label.
 
-### 4. Optional C4 diagram
-When the change spans more than one service or repo, or crosses an architectural boundary (e.g. deterministic XOPS vs AI), invoke **`c4-architecture`** for a C4 Container or Dynamic (request-flow) Mermaid diagram and embed it in section 3. Single-component changes skip it.
+### Step 4 — Draft & Deterministic Check (Design Builder + Parent)
+- **Step 4a (Parent):** Ensure `review-vX.Y/round-N/` exists.
+- **Builder** writes the draft to `.linqx/design/<work-item>/review-vX.Y/round-N/draft.md` (internal rounds never burn `design-v0.1.md`..`v0.5.md`).
+- Run `bash <skill-dir>/scripts/check-design.sh --notes .linqx/design/<work-item>/notes.md .linqx/design/<work-item>/review-vX.Y/round-N/draft.md` and capture its output for the Judge.
 
-### 4a. Clarify before drafting (only when needed)
-If the ADO story has **ambiguous requirements** or **competing architectural options**, align with the developer before writing `design-v0.1.md`:
-- Load Superpowers' **brainstorming** skill and follow only its **"Understanding the idea"** step (one clarifying question at a time) and its **"Exploring approaches"** step (propose 2–3 approaches with trade-offs and a recommendation). Don't duplicate its prose here.
-- Ground the approaches in the pinned-branch evidence from steps 2–3, and record the questions, answers and chosen approach in `notes.md`.
-- Same boundary as the Spec Review: do **not** write to `docs/superpowers/specs/` and do **not** transition to **writing-plans**. Stay in linqx-design-doc (`design-vX.Y.md` → `docs/designs/<work-item>/approved.md` → linqx-dev-loop).
-- If the requirements and approach are already clear, skip this and draft directly.
+### Step 5b — Independent 3-Role, 5-Round Builder / Judge / Diagnoser Loop (Parent)
+*(Replaces Superpowers' removed `spec-document-reviewer-prompt.md`.)*
 
-### 5. Write the draft
-- Fill [references/template.md](references/template.md) exactly, in its order.
-- Write `.linqx/design/<work-item>/design-v0.1.md`, `notes.md` and `status.md` (`STATUS: DRAFT`). This folder is local and git-ignored: add `.linqx/` to `.git/info/exclude` if `git check-ignore .linqx` says it isn't ignored.
-- Include **Section 7, Effort estimate proposal**: very optimistic and AI-assisted, calibrated for AI coding with linqx-dev-loop and Cursor, not hand-coding. Split **AI implementation (linqx-dev-loop)** from **human review, verification, QA and PR merge**, in hours or fractional days in 0.25-day steps (no multi-day manual ranges). State that it assumes linqx-dev-loop AI execution, mark it as a proposal, **not an ADO estimate**, and flag where an open question could materially raise it.
-- Include **Open questions** (unnumbered heading at the end).
-- Run `bash <plugin>/skills/linqx-design-doc/scripts/check-design.sh .linqx/design/<work-item>/design-v0.1.md` and fix what it reports.
-- **Spec Review (before human review).** Load `spec-document-reviewer-prompt.md` from Superpowers' **brainstorming** skill and apply its review checklist to `.linqx/design/<work-item>/design-vX.Y.md` (the version just written). Don't duplicate or copy its rubric here. Fix any real issues it finds inline in that same draft version (it hasn't been presented yet), re-run `check-design.sh`, and note the review outcome in `notes.md`.
-  - Use **only** the spec-reviewer prompt from brainstorming. Do **not** run brainstorming's full workflow, do **not** write to `docs/superpowers/specs/`, and do **not** transition to **writing-plans**. Stay in linqx-design-doc, then hand off to linqx-dev-loop.
-  - The Spec Review is an agent self-check, not human approval: the sign-off gate (step 7) still needs explicit human approval.
-- Present the draft to the developer for review.
+For `round = 1..5`:
+1. **Dispatch fresh read-only Design Judge** ([roles/design-judge.md](roles/design-judge.md), `model: auto`, **never resumed**).
+   - Give it ONLY: `request.md`, pinned repo SHAs, `review-vX.Y/round-N/draft.md`, `notes.md`, `check-design.sh --notes` output, and (on Round 2+ only) the prior round's `FAIL_IDS` list (never Builder prose or reasoning).
+   - Judge writes `review-vX.Y/round-N/judge-report.md` (also mirrored to `review-vX.Y/judge-report.md`) with `JUDGE_VERDICT: PASS | FAIL`, `FAIL_IDS`, and `NEEDS_DIAGNOSIS: yes | no`.
+2. **Update `status.md`** with `JUDGE_VERDICT`, `JUDGE_ROUND: N`, and `DIAGNOSER_INVOKED`.
+3. **If `JUDGE_VERDICT: PASS`:**
+   - Promote `review-vX.Y/round-N/draft.md` → `.linqx/design/<work-item>/design-vX.Y.md` (with `| Judge verdict | PASS (round N, <date>) |`).
+   - Proceed to **Step 6 (Present to Developer)**.
+4. **If `JUDGE_VERDICT: FAIL` and `round < 5`:**
+   - **Conditional Design Diagnoser trigger:** Invoke **Design Diagnoser** ([roles/design-diagnoser.md](roles/design-diagnoser.md), `model: auto`) **ONLY** when:
+     - (a) any `FAIL_ID` repeats from an earlier round, OR
+     - (b) Judge emitted `NEEDS_DIAGNOSIS: yes`, OR
+     - (c) a `REQ_FIDELITY` failure occurred.
+   - When invoked, Diagnoser writes `review-vX.Y/round-N/fix-plan.md` (mirrored to `review-vX.Y/fix-plan.md`); Builder revises into `round-(N+1)/draft.md` following `fix-plan.md`.
+   - **On a clear, first-time non-`REQ_FIDELITY` FAIL** (`NEEDS_DIAGNOSIS: no`, no repeated `FAIL_ID`): skip Diagnoser and send Builder directly back to revise into `round-(N+1)/draft.md` using the Judge's exact `§X.Y:L#` and code `path:L#` feedback.
+5. **If `JUDGE_VERDICT: FAIL` and `round == 5`:**
+   - Round 5 is the final shot. Set `STATUS: NEEDS_HUMAN` in `status.md`, copy `round-5/draft.md` to `design-vX.Y.md` (keeping `Judge verdict: FAIL (round 5, <date>)`), and surface `review-vX.Y/judge-report.md` to the developer. **Do not proceed to Step 7.**
 
-### 6. Revisions
-- Each review round writes the **next** version file: `design-v0.2.md`, `design-v0.3.md`, …
-- **Never modify or delete earlier version files.**
-- Update the Change summary line, Status/Version and the Change log in the new file, and point `status.md` `VERSION` / `FILE` at it.
-- Run the Spec Review from step 5 on the new version, and fix real issues inline, before presenting it for review.
-- If the pinned branch moved since the last version, add a short "Branch movement" note and re-check the affected evidence (and the graph, if present).
+### Step 6 — Present Passing Draft to Developer (Parent)
+Only a `JUDGE_VERDICT: PASS` document is presented for human review. Show:
+- Link/path to `design-vX.Y.md`, pinned SHAs, active `Section packs`, Judge round count, and any Open questions.
+- Ask for explicit approval or revision feedback. If the developer requests changes, bump to `v0.(Y+1)` and run a fresh `review-v0.(Y+1)/` loop.
 
-### 7. Human sign-off gate
-- Only an **explicit approval in chat** from the developer running Cursor or the tech lead marks a version approved. **The agent never approves its own design**, and silence or "looks fine, continue" is not approval; ask.
-- On approval:
-  1. `status.md` → `STATUS: APPROVED | version: vX.Y | approved_by: <name> | approved_at: <ISO time>` (plus `APPROVED_VERSION: vX.Y`).
-  2. Write the approved version to **`docs/designs/<work-item>/approved.md`** with its `Status` row set to `Approved, **vX.Y**`, on the feature branch, so it is committed with the feature and Azure DevOps PR CI and linqx-dev-loop can find it for `AB#<work-item>`.
-  3. If a previous `approved.md` exists (re-approval after a revision), first archive it as `docs/designs/<work-item>/approved-v<old>.md`; never discard it.
-  4. Run `bash <plugin>/skills/linqx-design-doc/scripts/check-design.sh --approved docs/designs/<work-item>/approved.md`.
-- Changes requested after approval create a new `DRAFT` version under `.linqx/design/<work-item>/`; `docs/designs/<work-item>/approved.md` keeps the last approved version until the new one is explicitly approved.
-- Saving or attaching the design to ADO stays **opt-in**: ask first, and only do it if the developer says yes.
-- **Handoff:** linqx-dev-loop's Builder implements against `docs/designs/<work-item>/approved.md` (via `{{DESIGN_POINTERS}}`), and its Judge verifies the diff, every acceptance criterion and the component change list against it.
-
-## Read-only guardrails (while authoring)
-- No ADO writes (no comments, field edits, attachments or state changes).
-- No git commits, pushes, checkouts or branch changes until sign-off; never push.
-- No edits under `graph/`.
-- No Teams messages or emails.
-- Write only under `.linqx/design/<work-item>/`, plus `docs/designs/<work-item>/` after explicit sign-off.
-
-## Red flags
-- Approving the design yourself, or treating silence as approval.
-- Editing an earlier `design-vX.Y.md` or an approved version instead of writing the next version.
-- Stating current behaviour without a `path` + line citation, or guessing instead of writing "not found".
-- Editing `graph/`, or citing the graph instead of the source.
-- Presenting the effort proposal as an ADO estimate, or in manual multi-day ranges.
-- Committing drafts from `.linqx/design/`, or writing to ADO without being asked.
+### Step 7 — Human Sign-Off & `linqx-dev-loop` Handoff (Parent)
+Allowed **ONLY** when `JUDGE_VERDICT: PASS` AND the developer gives explicit approval (never self-approve):
+1. Update the passing `design-vX.Y.md` metadata:
+   - `| Status | Approved, **vX.Y** |`
+   - `| Judge verdict | PASS (round N, <date>) |`
+2. Write `.linqx/design/<work-item>/approved.md` and verify it passes `bash <skill-dir>/scripts/check-design.sh --approved --notes .linqx/design/<work-item>/notes.md .linqx/design/<work-item>/approved.md`.
+3. Update `status.md`: `STATUS: APPROVED`, `APPROVED_BY: <developer>`, `APPROVED_AT: <ISO-8601>`.
+4. **Chicken-and-egg resolution:**
+   - If the repo is **already** on this work item's feature branch, also copy `.linqx/design/<work-item>/approved.md` to `docs/designs/<work-item>/approved.md`.
+   - If not yet on the feature branch (the normal case before `linqx-dev-loop`), leave it at `.linqx/design/<work-item>/approved.md`: `linqx-dev-loop` `S0 DESIGN-GATE` validates it before `S1 REQUEST`/`S2 BRANCH`, and `S2 BRANCH` commits it to `docs/designs/<work-item>/approved.md` on the new feature branch.

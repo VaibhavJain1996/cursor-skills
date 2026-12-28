@@ -10,7 +10,7 @@ Moved from SKILL.md ("Placeholders you fill") to keep SKILL.md within its size l
 | `{{FIX_PLAN}}` | path to the previous pass's `fix-plan.md` on pass 2+, `none` on pass 1 | builder |
 | `{{HEAD}}` | `git rev-parse HEAD` after the Builder returns | judge, diagnoser |
 | `{{STACKS}}` | a comma-separated list with **no spaces**, from `java`, `python`, `angular` (e.g. `java,angular`), from the design / files expected to change | builder |
-| `{{DESIGN_POINTERS}}` | `docs/designs/<work-item>/approved.md` if present, else the approved design doc and ADO context | builder, judge |
+| `{{DESIGN_POINTERS}}` | `docs/designs/<work-item>/approved.md` if present, else `.linqx/design/<work-item>/approved.md`, `--design-path`, or parent-story approved design (mandatory via `S0 DESIGN-GATE`; `none` only with explicit human `DESIGN_GATE_WAIVER` in `request.md`) | builder, judge |
 | `{{VALIDATE_SH}}` | `<LINQX_DEV_LOOP_ROOT>/skills/linqx-dev-loop/scripts/validate.sh`, always run as `bash <path>` (Windows too); take the root from the `LINQX_DEV_LOOP_ROOT=` line the session hook put in your context | builder |
 | `{{PRIOR_PASS_LINES}}` | the `PASS` lines for passes before this one, verbatim, or `none` | diagnoser |
 | `{{PASSES_LEFT}}` | `5 - PASS` (1–4: the Diagnoser never runs after pass 5) | diagnoser |

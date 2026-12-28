@@ -1,53 +1,69 @@
 #!/usr/bin/env bash
-# check-design.sh - structural check of a linqx-design-doc design document.
-# Checks: required metadata fields, sections 1-7, "Open questions", line citations in
-# section 2 (Current state), and the section 7 proposal wording. With --approved it also
-# requires the Status row to say Approved.
-# Usage: bash check-design.sh [--approved] <design-file.md>
-# Exit: 0 = pass, 1 = one or more checks failed, 2 = bad usage or unreadable file.
-# Read-only: never modifies the file. bash 3.2 compatible.
+# check-design.sh - deterministic structure and citation check for linqx-design-doc (v0.2.0).
+# Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>
+# Exit codes: 0 PASS, 1 FAIL, 2 usage/missing file.
+# Bash 3.2 compatible (macOS default bash + Linux bash).
 set -u
 
 approved=0
+notes_file=""
 file=""
-for arg in "$@"; do
-  case "$arg" in
-    --approved) approved=1 ;;
-    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
-    -*) echo "check-design: unknown option: $arg" >&2; exit 2 ;;
-    *) if [ -z "$file" ]; then file="$arg"; else echo "check-design: only one file expected" >&2; exit 2; fi ;;
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --approved) approved=1; shift ;;
+    --notes)
+      notes_file="${2:-}"
+      [ -n "$notes_file" ] || { echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>" >&2; exit 2; }
+      shift 2
+      ;;
+    -h|--help) echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>"; exit 0 ;;
+    *)
+      if [ -z "$file" ]; then
+        file="$1"; shift
+      else
+        echo "Unexpected argument: $1" >&2; exit 2
+      fi
+      ;;
   esac
 done
-[ -n "$file" ] || { echo "Usage: bash check-design.sh [--approved] <design-file.md>" >&2; exit 2; }
-[ -f "$file" ] && [ -r "$file" ] || { echo "check-design: cannot read file: $file" >&2; exit 2; }
+
+[ -n "$file" ] && [ -f "$file" ] || { echo "Usage: check-design.sh [--approved] [--notes <notes.md>] <design.md>" >&2; exit 2; }
+if [ -n "$notes_file" ] && [ ! -f "$notes_file" ]; then
+  echo "Notes file not found: $notes_file" >&2
+  exit 2
+fi
 
 fails=0
-pass() { printf '  ok   %s\n' "$1"; }
-bad()  { printf '  FAIL %s\n' "$1"; fails=$((fails + 1)); }
+bad() { echo "FAIL: $1"; fails=$((fails + 1)); }
+pass() { echo "OK:   $1"; }
 
-echo "check-design: $file"
-
-# Metadata fields (table rows "| Field | ... |").
-for f in Title Story Parent Related "Area path" Codebase Author Reviewers Date Status; do
-  if grep -qE "^\\|[[:space:]]*${f}[[:space:]]*\\|" "$file"; then pass "metadata field: $f"; else bad "metadata field missing: $f"; fi
+# Metadata rows.
+for field in "Title" "Story" "Codebase" "Section packs" "Judge verdict" "Status"; do
+  if grep -qE "^\|[[:space:]]*${field}[[:space:]]*\|[[:space:]]*[^[:space:]|]" "$file"; then
+    pass "metadata: $field"
+  else
+    bad "metadata row missing or empty: $field"
+  fi
 done
 
-# Sections 1-7, in order.
+# Required top-level sections 1..7 in order.
 prev=0
 for n in 1 2 3 4 5 6 7; do
-  line="$(grep -nE "^## ${n}\\. " "$file" | head -n 1 | cut -d: -f1)"
-  if [ -z "$line" ]; then bad "section $n heading missing (^## $n. )"; continue; fi
+  line="$(grep -nE "^## ${n}\. " "$file" | head -n 1 | cut -d: -f1)"
+  if [ -z "$line" ]; then bad "section $n heading missing (^## $n. ...)"; continue; fi
   if [ "$line" -lt "$prev" ]; then bad "section $n is out of order"; else pass "section $n present"; fi
   prev="$line"
 done
+
 for pair in "1:Goals" "2:Current state" "4:Detailed design" "5:Component-by-component change list" "6:Testing" "7:Effort estimate proposal"; do
   n="${pair%%:*}"; t="${pair#*:}"
-  if grep -qE "^## ${n}\\. .*${t}" "$file"; then :; else bad "section $n heading should name '$t'"; fi
+  if grep -qE "^## ${n}\. .*${t}" "$file"; then :; else bad "section $n heading should name '$t'"; fi
 done
 
 if grep -qE "^## Open questions" "$file"; then pass "Open questions present"; else bad "Open questions section missing (^## Open questions)"; fi
 
-# Line citations in section 2 (Current state): e.g. "L460", "L460-502", "L460–502", "Foo.java:41".
+# Line citations in section 2 (Current state).
 sec2="$(awk '/^## 2\. /{f=1;next} /^## /{f=0} f' "$file")"
 if [ -n "$sec2" ]; then
   if printf '%s\n' "$sec2" | grep -qE '(^|[^A-Za-z0-9])L[0-9]+|[A-Za-z0-9_-]\.[A-Za-z]+:[0-9]+'; then
@@ -61,17 +77,73 @@ else
   bad "section 2 (Current state) is empty"
 fi
 
+# Every "not found" claim must include "checked patterns:" (case-insensitive).
+bad_nf=""
+nf_matches="$(grep -in 'not found' "$file" || true)"
+if [ -n "$nf_matches" ]; then
+  while IFS= read -r nf_line || [ -n "$nf_line" ]; do
+    [ -n "$nf_line" ] || continue
+    if printf '%s\n' "$nf_line" | grep -qi 'checked patterns:'; then
+      :
+    else
+      bad_nf="$nf_line"
+      break
+    fi
+  done <<EOF_NF
+$nf_matches
+EOF_NF
+fi
+if [ -n "$bad_nf" ]; then
+  bad "'not found' claim must include '(checked patterns: ...)' — got: $bad_nf"
+else
+  pass "'not found' claims include checked patterns (or none present)"
+fi
+
 # Section 7 wording.
 sec7="$(awk '/^## 7\. /{f=1;next} /^## /{f=0} f' "$file")"
 if printf '%s\n' "$sec7" | grep -qi 'not an ADO estimate'; then pass "section 7 says 'not an ADO estimate'"; else bad "section 7 must say 'not an ADO estimate'"; fi
 if printf '%s\n' "$sec7" | grep -q 'linqx-dev-loop'; then pass "section 7 assumes linqx-dev-loop"; else bad "section 7 must state it assumes linqx-dev-loop AI execution"; fi
 
-# Approved status.
+# Optional --notes check: GRAPH_DRIFT and UNREAD_ATTACHMENTS markers must be reflected in ## Open questions.
+if [ -n "$notes_file" ]; then
+  open_q="$(awk '/^## Open questions/{f=1;next} /^## /{f=0} f' "$file")"
+
+  gd_val="$(grep -E '^GRAPH_DRIFT:' "$notes_file" | head -n 1 | sed 's/^GRAPH_DRIFT:[[:space:]]*//; s/[[:space:]]*$//')"
+  gd_low="$(printf '%s' "$gd_val" | tr '[:upper:]' '[:lower:]')"
+  if [ -n "$gd_low" ] && [ "$gd_low" != "none" ]; then
+    if printf '%s\n' "$open_q" | grep -qiE 'graph[[:space:]-]*drift|architecture[[:space:]]+graph'; then
+      pass "notes GRAPH_DRIFT reflected in Open questions"
+    else
+      bad "notes.md reports GRAPH_DRIFT ($gd_val) but ## Open questions does not mention graph drift"
+    fi
+  else
+    pass "notes GRAPH_DRIFT: none (or absent)"
+  fi
+
+  ua_val="$(grep -E '^UNREAD_ATTACHMENTS:' "$notes_file" | head -n 1 | sed 's/^UNREAD_ATTACHMENTS:[[:space:]]*//; s/[[:space:]]*$//')"
+  ua_low="$(printf '%s' "$ua_val" | tr '[:upper:]' '[:lower:]')"
+  if [ -n "$ua_low" ] && [ "$ua_low" != "none" ]; then
+    if printf '%s\n' "$open_q" | grep -qiE 'attachment|unread|binary'; then
+      pass "notes UNREAD_ATTACHMENTS reflected in Open questions"
+    else
+      bad "notes.md reports UNREAD_ATTACHMENTS ($ua_val) but ## Open questions does not mention unread attachment"
+    fi
+  else
+    pass "notes UNREAD_ATTACHMENTS: none (or absent)"
+  fi
+fi
+
+# Approved status + Judge verdict PASS.
 if [ "$approved" -eq 1 ]; then
   status="$(grep -E '^\|[[:space:]]*Status[[:space:]]*\|' "$file" | head -n 1)"
   case "$status" in
     *Approved*) pass "Status is Approved" ;;
     *) bad "--approved: Status row is not Approved (got:${status:- <none>})" ;;
+  esac
+  jv="$(grep -E '^\|[[:space:]]*Judge verdict[[:space:]]*\|' "$file" | head -n 1)"
+  case "$jv" in
+    *PASS*) pass "Judge verdict is PASS" ;;
+    *) bad "--approved: Judge verdict row does not contain PASS (got:${jv:- <none>})" ;;
   esac
 fi
 

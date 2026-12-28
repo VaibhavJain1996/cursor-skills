@@ -1,47 +1,78 @@
-# linqx-design-doc output files
+# linqx-design-doc output files (v0.2.0)
 
-## Working drafts: `.linqx/design/<work-item>/` (local, git-ignored)
+## Working folder: `.linqx/design/<work-item>/` (local, git-ignored)
 
-Follows the existing `.linqx/<plugin>/<id>/` pattern (`.linqx/dev-loop/`, `.linqx/pr-review/`). `.linqx/` is added to `.git/info/exclude`, never committed, and linqx-dev-loop's `validate.sh` ignores it.
+The parent ensures `.linqx/` is listed in `.git/info/exclude` before writing anything. Never commit `.linqx/`.
 
 ```
 .linqx/design/<work-item>/
-├── status.md            WORK_ITEM, STATUS, VERSION, FILE, APPROVED_VERSION, APPROVED_BY, APPROVED_AT, BRANCH/SHA per repo, GRAPH
-├── design-v0.1.md       first draft; immutable once written
-├── design-v0.2.md       next revision … (earlier versions never modified or deleted)
-└── notes.md             sources read (incl. any provided draft), pinned commits, graph files consulted (or "graph/ not present"), graph/source drift, key line references, not verified / assumptions, actions not taken
+  request.md                    # IMMUTABLE verbatim developer prompt + raw ADO story/ACs/comments + intake block
+  status.md                     # current version, pins, section packs, Judge verdict/round, approval metadata
+  notes.md                      # read-only intake notes, graph lookup, deterministic GRAPH_DRIFT & UNREAD_ATTACHMENTS markers
+  review-v0.1/
+    round-1/
+      draft.md                  # internal Builder draft for round 1 (never burns design-v0.X.md)
+      judge-report.md           # fresh read-only Judge report for round 1
+      fix-plan.md               # Diagnoser fix plan (only if conditional Diagnoser triggered)
+    round-2/
+      draft.md
+      judge-report.md
+    judge-report.md             # copy/pointer of the latest (or passing) round's judge-report.md for v0.1
+    fix-plan.md                 # latest Diagnoser fix plan (if any)
+  design-v0.1.md                # promoted ONLY after JUDGE_VERDICT: PASS (or surfaced on NEEDS_HUMAN)
+  design-v0.2.md                # revision after developer feedback (goes through review-v0.2/ Judge loop)
+  approved.md                   # written at Step 7 on explicit human approval (when not yet on feature branch)
 ```
 
-`<work-item>` = bare ADO ID, same as `dev-loop`. Pasted story with no ID: `story-<short-slug>`.
+### `request.md` (immutable, parent-owned)
+Written once in Step 1 before any sub-agent runs, never edited by Builder, Judge, or Diagnoser.
+Contains:
+1. **Precedence rule**: *Developer prompt narrows or overrides ADO description/ACs; newer ADO comments override older description/ACs.*
+2. **Parameterized intake block**:
+   - `work_item_id`, `work_item_source` (`ado` | `prompt-only` | `other`), `work_item_type` (`user-story` | `bug` | `task` | `feature`)
+   - `target_repos[]` (`repo`, `pin_branch`, `pin_sha`, `pin_reason`)
+   - `feedback_sources[]` (ADO comments, UAT notes, attachments)
+   - `section_packs[]` (`ui-change`, `backend-service`, `cross-repo-integration`, `ai-prompt-mcp`, or `none`)
+3. **Verbatim developer prompt** (exact text, never summarized or paraphrased).
+4. **Raw work-item content** (ADO title, description, ACs, and chronological comments verbatim).
 
 ### `status.md`
-```
-WORK_ITEM: 171447
-STATUS: DRAFT            # DRAFT | IN_REVIEW | APPROVED
-VERSION: v0.2            # latest draft version
-FILE: design-v0.2.md
-APPROVED_VERSION: none   # vX.Y once signed off
-APPROVED_BY: none
-APPROVED_AT: none
-CODEBASE: frac-pro-ops origin/unified_production @ <full sha>
-GRAPH: consulted graph/_modules.yaml, graph/_shared.yaml, graph/<module>.yaml   # or: graph/ not present on pinned branch
-```
-
-On explicit human approval the status line becomes:
-```
-STATUS: APPROVED | version: vX.Y | approved_by: <name> | approved_at: <ISO time>
+```markdown
+WORK_ITEM: <id>
+TITLE: <title>
+VERSION: v0.1
+STATUS: DRAFT | IN_REVIEW | NEEDS_HUMAN | APPROVED
+SECTION_PACKS: ui-change, backend-service
+JUDGE_VERDICT: PENDING | PASS | FAIL
+JUDGE_ROUND: 1
+DIAGNOSER_INVOKED: no | yes (rounds: 2)
+PINS: <repo>@<sha> (<branch>, pin_reason: default|uat-deployed|custom)
+APPROVED_BY: none | <developer name / handle>
+APPROVED_AT: none | <ISO-8601 with timezone>
+UPDATED: <ISO-8601 with timezone>
 ```
 
-## Approved handoff: `docs/designs/<work-item>/approved.md` (committed on the feature branch)
-
+### `notes.md` deterministic markers (checked by `check-design.sh --notes`)
+Include these exact top-level lines in `notes.md` (use `none` when there is nothing to report):
+```markdown
+GRAPH_DRIFT: none | <one-line summary of each graph vs. pinned-code mismatch>
+UNREAD_ATTACHMENTS: none | <filename (date, impact)>
+PIN_REASON: default | uat-deployed (<reason>) | custom (<reason>)
 ```
-docs/designs/<work-item>/
-├── approved.md          copy of the approved version, Status row = "Approved, **vX.Y**" (exists only after explicit sign-off)
-└── approved-vX.Y.md     previously approved versions, archived when a newer version is approved
+When `GRAPH_DRIFT:` is anything other than `none`, `check-design.sh --notes` requires `## Open questions` in the design doc to mention graph drift.
+When `UNREAD_ATTACHMENTS:` is anything other than `none`, `check-design.sh --notes` requires `## Open questions` to mention the unread attachment.
+
+### `review-vX.Y/judge-report.md` required fields
+```markdown
+JUDGE_VERDICT: PASS | FAIL
+ROUND: <1..5>
+FAIL_IDS: none | F1[REQ_FIDELITY], F2[SEC2_CONTRADICTION]
+NEEDS_DIAGNOSIS: no | yes
 ```
 
-- Written only after the developer or tech lead explicitly approves in chat.
-- Committed with the feature branch so Azure DevOps PR CI can locate it for the linked `AB#<work-item>` story and run `check-design.sh --approved`.
-- **linqx-dev-loop** reads it: the Builder implements against it (`{{DESIGN_POINTERS}}`), and the Judge verifies the diff, every acceptance criterion and the component change list (section 5) against it.
-- **Marker:** `docs/designs/<work-item>/approved.md` exists **and** `status.md` has `APPROVED_VERSION:` set to a version. If `status.md` shows a newer `DRAFT` than `APPROVED_VERSION`, the Builder still gets `approved.md`, and the developer is told a newer unapproved draft exists.
-- Check: `bash skills/linqx-design-doc/scripts/check-design.sh --approved docs/designs/<work-item>/approved.md`.
+## Approved handoff: `.linqx/design/<work-item>/approved.md` → `docs/designs/<work-item>/approved.md`
+
+- **Step 7 (Human Sign-Off)** runs ONLY when `JUDGE_VERDICT: PASS` and the developer explicitly approves.
+- Step 7 writes `.linqx/design/<work-item>/approved.md` with `| Status | Approved, **vX.Y** |` and `| Judge verdict | PASS (round N, <date>) |` and updates `status.md` (`STATUS: APPROVED`, `APPROVED_BY`, `APPROVED_AT`).
+- If the workspace is already on the work item's feature branch, Step 7 may also copy it to `docs/designs/<work-item>/approved.md`. Otherwise, `linqx-dev-loop` `S0 DESIGN-GATE` validates `.linqx/design/<work-item>/approved.md` before `S1 REQUEST`/`S2 BRANCH`, and `S2 BRANCH` commits it to `docs/designs/<work-item>/approved.md` on the new feature branch.
+- For multi-repo stories, the secondary repo's `linqx-dev-loop` can pass `--design-path <path-to-primary-approved.md>` to `check-design-gate.sh`.

@@ -123,7 +123,33 @@ cut_from() {
   git -C "$SR" checkout -q -b "$2" "origin/$1"
   SRC_TIP="$(git -C "$SR" rev-parse "origin/$1")"
   CUT_BASE="$(git -C "$SR" rev-parse HEAD)"
-  echo change > "$SR/change.txt"; git -C "$SR" add change.txt; git -C "$SR" commit -q -m 'AB#164772 change'
+  mkdir -p "$SR/docs/designs/164772"
+  cat > "$SR/docs/designs/164772/approved.md" <<'DESIGN_EOF'
+Change summary (v0.1, 28 Dec 2026): fixture approved design.
+
+| Field | Value |
+|---|---|
+| Title | Fixture story (US 164772) |
+| Story | 164772 (User Story, Active, rev 1) |
+| Codebase | frac-pro-ops @ `abc1234` (`origin/unified_production`, committed 28 Dec 2026, pin_reason: default) |
+| Section packs | backend-service |
+| Judge verdict | PASS (round 1, 28 Dec 2026) |
+| Status | Approved, **v0.1** |
+
+## 1. Goals / Non-goals
+## 2. Current state (with evidence)
+See `App.java` L10-20.
+## 3. Architectural boundary
+Not applicable.
+## 4. Detailed design
+## 5. Component-by-component change list
+## 6. Testing, rollout & backward compatibility
+## 7. Effort estimate proposal (AI-assisted, not an ADO estimate)
+Proposal only, not an ADO estimate. Assumes linqx-dev-loop AI execution.
+## Open questions
+None.
+DESIGN_EOF
+  echo change > "$SR/change.txt"; git -C "$SR" add change.txt docs/designs/164772/approved.md; git -C "$SR" commit -q -m 'AB#164772 change'
   WORK="$2"
 }
 write_branch_progress() { # write_branch_progress <repo> <source> <work>

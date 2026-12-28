@@ -1,6 +1,6 @@
 # linqx-dev-loop
 
-LINQX development loop for frac-pro-ops and chat-ai (Cursor plugin, v0.1.0, scaffold). A parent agent runs a fixed state machine: a **Builder** sub-agent changes the code, a script validates it, a fresh **Judge** checks the diff against the request and the approved design (`docs/designs/<work-item>/approved.md` from linqx-design-doc), a **Diagnoser** plans the fix after a miss. After a passing pass, two post-loop gates run outside the inner Dev Loop: a fresh read-only **Code Reviewer** from `linqx-code-review` reviews the local diff (max 3 rounds; High and Medium block, Low is advisory; the same Builder auto-fixes), then the same Builder updates the architecture graph once. Then the feature is promoted and a PR is raised per linqx-branching-strategy. The loop is capped at 5 passes. Briefs go to the sub-agents as files, and a progress file survives context loss. The roles are prompt files, not skills.
+LINQX development loop for frac-pro-ops and chat-ai (Cursor plugin, v0.2.0). A parent agent runs a fixed state machine: a **Builder** sub-agent changes the code, a script validates it, a fresh **Judge** checks the diff against the request and the approved design (`docs/designs/<work-item>/approved.md` from linqx-design-doc), a **Diagnoser** plans the fix after a miss. After a passing pass, two post-loop gates run outside the inner Dev Loop: a fresh read-only **Code Reviewer** from `linqx-code-review` reviews the local diff (max 3 rounds; High and Medium block, Low is advisory; the same Builder auto-fixes), then the same Builder updates the architecture graph once. Then the feature is promoted and a PR is raised per linqx-branching-strategy. The loop is capped at 5 passes. Briefs go to the sub-agents as files, and a progress file survives context loss. The roles are prompt files, not skills.
 
 ## Prerequisites
 
@@ -12,6 +12,7 @@ LINQX development loop for frac-pro-ops and chat-ai (Cursor plugin, v0.1.0, scaf
 ## Workflow (the steps the parent runs)
 
 1. **Gate.** The sessionStart hook injects a gate; the agent classifies the first request. Only a development request starts the loop. A paused loop in the working directory is announced.
+1b. **S0 DESIGN-GATE (mandatory).** Run `scripts/check-design-gate.sh` to verify an approved, Judge-verified design (`docs/designs/<work-item>/approved.md`, `.linqx/design/<work-item>/approved.md`, `--design-path`, or `--parent-story`) — or an explicit human `DESIGN_GATE_WAIVER` for trivial ≤1-file bugfixes — before `S1 REQUEST` / `S2 BRANCH` (and again inside `pr-preflight.sh`).
 2. **S1 REQUEST.** Create `.linqx/dev-loop/<work-item>/` and `progress.md`; write `request.md` with acceptance criteria. Vague or missing criteria pause the loop for questions.
 3. **S2 BRANCH.** Follow linqx-branching-strategy sections 0–1: show its source-branch card, then cut the feature branch from the chosen base without a separate branch-name confirmation.
 4. **S3 BASE, S4 HEADER.** Record BASE (`git rev-parse HEAD`) in the progress file header.
@@ -41,6 +42,8 @@ LINQX development loop for frac-pro-ops and chat-ai (Cursor plugin, v0.1.0, scaf
 | `skills/linqx-dev-loop/roles/diagnoser.md` | Diagnoser role file: root cause, repeat detection, minimal fix plan |
 | `skills/linqx-dev-loop/scripts/validate.sh` | Deterministic typecheck and tests; refuses a dirty tree; Sonar parked |
 | `skills/linqx-dev-loop/scripts/pr-preflight.sh` | PR preflight: refuses unless the last pass shows validation PASS and judge YES; never pushes without `--push` |
+| `skills/linqx-dev-loop/scripts/check-design-gate.sh` | Deterministic `S0 DESIGN-GATE` validator (also called by `pr-preflight.sh`) |
+| `skills/linqx-dev-loop/references/design-gate.md` | Full `S0 DESIGN-GATE` protocol (lookup paths, multi-repo `--design-path`, `--parent-story`, `S2 BRANCH` commit handoff, human waiver) |
 | `skills/linqx-dev-loop/scripts/check-progress.sh` | Checks `progress.md` against its two validation rules |
 | `skills/linqx-dev-loop/references/progress-file.md` | Progress file format (header, `STATE:`, `PASS`, `REVIEW` and `GRAPH` lines), resume, two validation rules, why the cap is 5 |
 | `skills/linqx-dev-loop/references/post-loop.md` | Post-loop gates P4B (Code Review with `linqx-code-review`, max 3 rounds, `review-cap`) and P4C (architecture graph, once), and their resume rules |

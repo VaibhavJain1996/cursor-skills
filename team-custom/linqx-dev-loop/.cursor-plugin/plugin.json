@@ -1,7 +1,7 @@
 {
   "name": "linqx-dev-loop",
-  "description": "LINQX team skill + rule + sessionStart hook (scaffold, not yet reviewed): a session gate starts the loop only for development requests; parent-orchestrated Builder, Judge and Diagnoser sub-agents, a progress file, pause-and-resume for human input, a 5-pass cap and a PR step (into release_* for frac-pro-ops, back into the base branch for chat-ai; preflight script, then the ADO MCP) that runs after a passing pass, following linqx-branching-strategy",
-  "version": "0.1.0",
+  "description": "LINQX team skill + rule + sessionStart hook (v0.2.0): mandatory S0 DESIGN-GATE requiring an approved, Judge-verified design from linqx-design-doc before coding or PR preflight; parent-orchestrated Builder, Judge and Diagnoser sub-agents, a progress file, pause-and-resume for human input, a 5-pass cap, post-loop Code Review + architecture graph gates, and a PR step following linqx-branching-strategy",
+  "version": "0.2.0",
   "author": {
     "name": "Rishabh Suri"
   },
@@ -10,6 +10,7 @@
     "sub-agents",
     "orchestration",
     "development-loop",
+    "design-gate",
     "judge",
     "builder",
     "diagnoser",

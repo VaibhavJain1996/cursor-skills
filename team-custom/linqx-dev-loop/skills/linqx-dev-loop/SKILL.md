@@ -4,8 +4,7 @@ description: "Use when a developer asks to build, implement or fix a LINQX work 
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.1.0
-  status: scaffold (TODOs open, see the end of this file)
+  version: 0.2.0
 ---
 
 # LINQX dev loop (parent)
@@ -14,7 +13,7 @@ You are the **parent agent**. You run a fixed state machine, hand work to sub-ag
 
 Related skills (named, not linked):
 - **linqx-branching-strategy** (plugin of the same name): the single source of truth for branches: base branch, naming and cutting (sections 0–1), promotion, conflicts and PRs (2–6), remaining questions (7), chat-ai note.
-- **Prerequisites (before setup):** ADO context, open questions and an approved design must be ready: **linqx-design-doc** (`docs/designs/<work-item>/approved.md`) or an existing approved design doc.
+- **Mandatory gate (`S0 DESIGN-GATE`):** Approved, Judge-verified design from **linqx-design-doc** ([references/design-gate.md](references/design-gate.md)) before `S1 REQUEST` / `S2 BRANCH` and `pr-preflight.sh`.
 
 ## When to use
 
@@ -24,7 +23,7 @@ Related skills (named, not linked):
 
 ## How it's triggered
 
-The plugin's **sessionStart hook** ([hooks/hooks.json](../../hooks/hooks.json) → `hooks/run-hook.cmd` → [hooks/session-start.sh](../../hooks/session-start.sh), bash also on Windows) injects a gate (`<LINQX-DEV-LOOP-GATE>`) telling the agent to classify the first request: a **development** request (implement or fix code for a work item or feature in frac-pro-ops or chat-ai, an action verb and/or a work item ID, or resuming a loop) runs this skill; questions, reviews, research, docs, ADRs, estimations, or an ID with no verb do nothing. Sub-agents skip the gate (`<SUBAGENT-STOP>`). The hook also announces a paused or running loop in the working directory. It does nothing in Ask mode and makes no network calls. **Cloud agents are out of scope.** The [rule](../../rules/linqx-dev-loop.mdc) has the same criteria where the hook doesn't run. Details: [references/trigger.md](references/trigger.md).
+The **sessionStart hook** ([hooks/hooks.json](../../hooks/hooks.json) → `hooks/run-hook.cmd` → [hooks/session-start.sh](../../hooks/session-start.sh)) injects `<LINQX-DEV-LOOP-GATE>` to start this skill only for development requests (and announces paused/running loops). Sub-agents skip it (`<SUBAGENT-STOP>`); Ask mode and cloud agents are out of scope. Fallback: [rule](../../rules/linqx-dev-loop.mdc). Full criteria: [references/trigger.md](references/trigger.md).
 
 ## Roles
 
@@ -56,15 +55,16 @@ Everything lives in `.linqx/dev-loop/<work-item>/` (= `LOOP_DIR`) in the working
 
 ## Placeholders you fill
 
-Fill each placeholder in a brief with the bare value, never a token or PAT. The full table (`{{WORK_ITEM}}`, `{{REPO}}`, `{{BRANCH}}`, `{{BASE}}`, `{{LOOP_DIR}}`, `{{PASS}}`, `{{FIX_PLAN}}`, `{{HEAD}}`, `{{STACKS}}`, `{{DESIGN_POINTERS}}` = `docs/designs/<work-item>/approved.md` if present, else the approved design doc and ADO context, `{{VALIDATE_SH}}` (always run as `bash <path>` (Windows too)), `{{PRIOR_PASS_LINES}}`, `{{PASSES_LEFT}}`, `{{HUMAN_INPUT}}`), where to find the scripts if the `LINQX_DEV_LOOP_ROOT=` line is missing: [references/placeholders.md](references/placeholders.md).
+Fill each brief placeholder with bare values (never tokens/PATs); scripts are always run as `bash <path>` (Windows too). Full table and discovery fallback: [references/placeholders.md](references/placeholders.md).
 
 ## State machine
 
 The progress file ([references/progress-file.md](references/progress-file.md)) holds a header, `STATE:` lines (append one whenever the state changes; the last is current) and one `PASS N:` line per finished pass. There are no per-state marker lines.
 
 **Setup (once).** The progress file exists from the first step, so every human wait can be saved and resumed.
+0. `S0 DESIGN-GATE` (mandatory): run `bash <scripts>/check-design-gate.sh <work-item>` (with `--design-path`, `--parent-story`, or `--waiver-file` as needed; protocol in [references/design-gate.md](references/design-gate.md)). If it exits non-zero, **stop** before `S1 REQUEST` / `S2 BRANCH` and direct the developer to run **linqx-design-doc** (or grant an explicit human trivial-bugfix waiver).
 1. `S1 REQUEST`: create `LOOP_DIR`, `request.md` (work item ID, the raw request, `Criteria: pending`), the progress header (`WORK_ITEM`, `REPO`, `BRANCH`, `BASE_BRANCH` and `BASE` = `pending`, `STARTED`) and `STATE: RUNNING | pass: 0`, and add `.linqx/` to `.git/info/exclude` if `git check-ignore .linqx` says it isn't ignored (add a `.gitignore` line only if a `.linqx` file ever gets staged). Then fill `request.md`: title, acceptance criteria `AC1..ACn`, target environment (`qa`, `uat` or `preprod`). The criteria come from the work item text or the developer's request, nothing else. If either isn't detailed enough to judge against, write the questions under "Open questions" and `W1 WAIT` with role `criteria`; the loop starts only once there's a testable criterion.
-2. `S2 BRANCH`: branch base selection, naming, fetching and cutting follow **linqx-branching-strategy** sections 0–1. Ask which source branch to cut from with the 0.6a card: Cursor's interactive question card (`AskQuestion`; numbered plain-text fallback if unavailable), never cutting silently. Card options per 0.6a (frac-pro-ops clickable `unified_production`; chat-ai clickable `xena-qa` and `xena-uat`; free-text custom branch). Record the options in `branch-proposal.md`; `W1 WAIT` with role `branch` only for this card, never a branch-name confirmation. Once the developer picks the base, cut the feature branch directly (never push here), then set `BRANCH` and `BASE_BRANCH` to the exact chosen values. Skip only if already on this work item's branch, tree clean.
+2. `S2 BRANCH`: branch base selection, naming, fetching and cutting follow **linqx-branching-strategy** sections 0–1. Ask which source branch to cut from with the 0.6a card: Cursor's interactive question card (`AskQuestion`; numbered plain-text fallback if unavailable), never cutting silently. Card options per 0.6a (frac-pro-ops clickable `unified_production`; chat-ai clickable `xena-qa` and `xena-uat`; free-text custom branch). Record the options in `branch-proposal.md`; `W1 WAIT` with role `branch` only for this card, never a branch-name confirmation. Once the developer picks the base, cut the feature branch directly (never push here), commit `.linqx/design/<work-item>/approved.md` to `docs/designs/<work-item>/approved.md` if not yet committed, then set `BRANCH` and `BASE_BRANCH` to the exact chosen values. Skip only if already on this work item's branch, tree clean.
 3. `S3 BASE`: `BASE = git rev-parse HEAD`. Set once in the header, never changed. Every diff is `BASE..HEAD`, never `HEAD~1` and never the base branch tip.
 4. `S4 HEADER`: check that nothing in the header is still `pending`.
 
