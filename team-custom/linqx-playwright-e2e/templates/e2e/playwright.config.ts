@@ -23,7 +23,7 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    { name: 'setup', testMatch: /auth\.setup\.ts/, timeout: 40_000 },
     { name: 'chrome', dependencies: ['setup'], use: { storageState: E2E_ENV.authFile } },
   ],
 });

@@ -1,16 +1,17 @@
-# linqx-playwright-e2e (M0 pre-release)
+# linqx-playwright-e2e
 
-Modular Cursor plugin scaffold for LINQX Playwright E2E on `frac-pro-ops`. Approved spec: [`docs/spec-v14.md`](docs/spec-v14.md).
+Cursor plugin that generates Playwright scripts for a completed `frac-pro-ops` user story: intake, brainstorming, adapter, Planner, review gate, Generator, verify/heal, report, and runner handoff as a PR into `playwright_exploration`.
 
-## What M0 covers
+Approved spec: [`docs/spec-v14.md`](docs/spec-v14.md). Human gates kept by the spec: plan `Approved` and `Push <id>`. Those gates live in `scripts/lib/review-gate.mjs` and `scripts/lib/push-gate.mjs`.
 
-- Thin CLIs: `scripts/approval.mjs`, `healer-guard.mjs`, `uat-guard.mjs`, `check-prototype.mjs`, `summary.mjs`
-- Single-purpose modules under `scripts/lib/`
-- Small skills, rules, and Planner/Generator/Healer agent stubs
-- Mirrored `templates/e2e` and `templates/azure-pipelines/e2e-playwright.yml`
-- Plugin CI: `npm test` and `tsc --noEmit` for the templates
+Interactive entry points are the skills `e2e-story`, `e2e-generate`, and `e2e-heal`. Slash commands were removed in 0.2.0.
 
-Out of scope: E2E Runner harness, live QA smoke against `PlaywrightAutomation`, and any `frac-pro-ops` / ADO change.
+## Workflow
+
+1. `e2e-story` — dependency checks, `runId`, intake, non-interactive `brainstorming`, adapter, Planner, stop at review.
+2. Approver runs `approval.mjs approve`.
+3. `e2e-generate` — Generator, headed verify, `e2e-heal` (max 3), headless check, `summary.mjs`.
+4. On the E2E Runner, `scripts/runner.mjs` owns the same sequence with stage prompts S1–S4. Push/PR only after `Push <id>`.
 
 ## Tests
 
@@ -19,9 +20,11 @@ cd team-custom/linqx-playwright-e2e
 npm install
 npm test
 npm run check:prototype
+npm run check:ci
+cd templates/e2e && npm ci && npx tsc --noEmit -p ../tsconfig.json
 ```
 
-Node >= 22. Tests use synthetic identities such as `approver@example.com`.
+Node >= 22. Tests use synthetic identities such as `approver@example.com`. No live QA or ADO calls.
 
 ## Approvers file
 
@@ -31,4 +34,9 @@ The plugin never hardcodes approver IDs or emails.
 2. Replace placeholders with real IDs and emails only in that uncommitted file.
 3. On the runner VM the allowlist is `/etc/e2e-approvers.json`.
 
-Committed example entries use names only (`Rishabh Suri`, `Rupesh`, `Pulkit Singhal`) and placeholder IDs/emails.
+QA credentials are pre-mapped to `PlaywrightAutomation`. The plugin does not pick or switch orgs.
+
+## Live validation still required
+
+- QA smoke: `auth.setup.ts` + `seed.spec.ts` after B2C login (credentials already mapped to `PlaywrightAutomation`)
+- E2E Runner VM: Cursor CLI + `xvfb-run -a`, root-owned marker/approvers files, vaulted secrets

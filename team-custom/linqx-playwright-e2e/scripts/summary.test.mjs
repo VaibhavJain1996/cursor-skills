@@ -68,3 +68,18 @@ test('fixme older than 14 days is flagged', () => {
   assert.match(result.message, /fixme: 1/);
   assert.match(result.message, /older than 14d/);
 });
+
+test('--zip writes a real archive with index.html at the root', () => {
+  const dir = makeTempDir();
+  const results = writeFile(
+    path.join(dir, 'test-results', 'results.json'),
+    JSON.stringify({
+      suites: [{ title: 'chrome', specs: [{ title: 'ok', tests: [{ status: 'expected', results: [{ status: 'passed' }] }] }] }],
+    }),
+  );
+  writeFile(path.join(dir, 'playwright-report', 'index.html'), '<html>ok</html>');
+  const zipPath = path.join(dir, 'out.zip');
+  const result = runSummaryCli(['--results', results, '--report', path.join(dir, 'playwright-report'), '--zip', zipPath]);
+  assert.equal(result.code, 0, result.message);
+  assert.match(result.message, /zip:/);
+});

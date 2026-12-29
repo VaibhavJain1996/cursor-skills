@@ -215,10 +215,10 @@
     {
       "name": "linqx-playwright-e2e",
       "source": "team-custom/linqx-playwright-e2e",
-      "description": "PRE-RELEASE M0: LINQX Playwright E2E plugin scaffold with modular skills, deterministic approval/healer/UAT scripts, and mirrored e2e templates for frac-pro-ops",
+      "description": "LINQX Playwright E2E plugin: story-to-PR workflow, deterministic guardrails, E2E Runner harness, and ADO CI templates for frac-pro-ops",
       "license": "UNLICENSED",
       "prerelease": true,
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

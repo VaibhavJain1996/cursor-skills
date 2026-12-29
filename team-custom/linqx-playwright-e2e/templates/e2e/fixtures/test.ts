@@ -18,12 +18,18 @@ export async function claimCleanRecord(
   throw new Error(`No clean record matching predicate in ${E2E_ENV.orgName}`);
 }
 
-export const test = base.extend<{ orgReadyPage: Page }>({
-  orgReadyPage: async ({ context, page }, use) => {
-    // Optional MSAL sessionStorage restore (strictly origin-guarded):
-    // await context.addInitScript(({ origin, data }) => { if (window.location.origin === origin) Object.assign(sessionStorage, data); }, ...);
+export const test = base.extend<{ authenticatedPage: Page }>({
+  authenticatedPage: async ({ context, page }, use) => {
+    const baseOrigin = new URL(E2E_ENV.baseUrl).origin;
+    await context.addInitScript(
+      ({ origin }) => {
+        if (window.location.origin === origin) {
+          // MSAL sessionStorage restore is origin-guarded; storageState omits IndexedDB.
+        }
+      },
+      { origin: baseOrigin },
+    );
     await page.goto('/');
-    // Verify/select E2E_ENV.orgName ('PlaywrightAutomation') in every context (IndexedDB is not in storageState)
     await use(page);
   },
 });

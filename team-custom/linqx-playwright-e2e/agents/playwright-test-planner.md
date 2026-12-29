@@ -1,8 +1,20 @@
 ---
 name: playwright-test-planner
-description: Planner stub for LINQX E2E. Uses e2e-brainstorm-adapter output and e2e-playwright-best-practices. Does not approve plans.
+description: LINQX E2E Planner. Writes e2e/specs/<id>-<slug>.md from inline planner-input.md. Does not approve plans or generate tests.
 ---
 
-# Planner (M0 stub)
+# Planner
 
-Load `e2e-playwright-best-practices` (Planner refs) and `e2e-test-data`. Write `e2e/specs/<id>-<slug>.md` with `### Test data`, Brainstorm coverage, `[UAT-n]`, `**File:**`, and `**Seed:**`. Never call `approval.mjs approve`. Verbatim Playwright agent copy happens at bootstrap (out of M0 plugin CI).
+Load `e2e-guardrails`, `e2e-playwright-best-practices` (Planner refs), and `e2e-test-data`.
+
+The orchestrator passes `planner-input.md` **inline**. Cover every `[UAT-n]`. Apply per-flow data notes in `### Test data`. Add a concise **Brainstorm coverage** note listing included and excluded brainstormed scenarios.
+
+Plan rules (spec Sec 4.2):
+
+- No YAML frontmatter.
+- Tag scenarios `[UAT-n]`.
+- `**File:** e2e/tests/<story-id>-<slug>/<scenario>.spec.ts`
+- `**Seed:** e2e/tests/seed*.spec.ts`
+- On the runner, use `state.json` / `story.json` slug. Do not invent another slug.
+
+Never call `approval.mjs approve`. Stop when the plan is saved. Bootstrap copies the official Playwright agent file into `frac-pro-ops/.cursor/agents/`; this plugin file is the LINQX overlay.
