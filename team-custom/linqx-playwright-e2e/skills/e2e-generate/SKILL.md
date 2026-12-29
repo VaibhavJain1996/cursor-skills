@@ -1,10 +1,14 @@
 ---
 name: e2e-generate
-description: Use when an approved E2E plan should be turned into Playwright specs. Requires approval.mjs check to exit 0 first.
+description: Use when an approved E2E plan should be turned into Playwright specs, verified, and healed if needed.
 ---
 
-# E2E generate (M0 stub)
+# E2E generate
 
-Precondition: `e2e-approval` `check` exits 0. Invoke the Generator agent (`agents/playwright-test-generator.md`). Tag assertions `// [UAT-n]`. Then verify and, on failure, `e2e-heal`.
+1. Interactive: `node e2e/scripts/approval.mjs check <spec.md>` must exit 0. Runner: the harness already ran `check` with `E2E_RUNNER_SECRET`; the Generator must not run `check`.
+2. Inject `e2e-guardrails`. Invoke `agents/playwright-test-generator.md`.
+3. Write `e2e/tests/<id>-<slug>/*.spec.ts`. Tag assertions `// [UAT-n]`. Tags: `@story-<id>`, `@uat-<n>`, one of `@readonly` or `@mutating`, optional `@smoke`.
+4. Headed verify. On failure, `e2e-heal` (max 3 per spec). Then headless check.
+5. `e2e-reporting` (`summary.mjs`, `--zip` on the runner).
 
-Spec Sec 4 steps 6–7.
+UAT stays `@readonly` in v1. Spec Sec 4 steps 6–7 and Sec 5.3.

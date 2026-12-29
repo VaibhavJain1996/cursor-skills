@@ -1,0 +1,6 @@
+---
+description: "Apply on LINQX Playwright E2E files under e2e/. Injects Guardrails Preamble concerns; enforcement lives in scripts."
+globs: ["e2e/**"]
+alwaysApply: false
+---
+Load **e2e-guardrails**. Never weaken `[UAT-n]` assertions, never call `approval.mjs approve`, never read `.env` or `.auth/`. Spec Sec 5.

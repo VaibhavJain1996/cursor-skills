@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EXIT_OK, EXIT_USAGE } from './exit-codes.mjs';
 import { parseArgs } from './cli-args.mjs';
+import { zipReportDir } from './zip-report.mjs';
 
 function walkSuites(suites, visit) {
   for (const suite of suites ?? []) {
@@ -118,7 +119,15 @@ export function runSummaryCli(argv, ctx = {}) {
     }
   }
   if (parsed.flags.zip) {
-    lines.push(`zip requested: ${parsed.flags.zip} (M0 stub records the flag; full zip lands with reporting)`);
+    const reportDir = parsed.flags.report ?? path.join(path.dirname(resultsPath), '..', 'playwright-report');
+    const resolvedReport = fs.existsSync(reportDir)
+      ? reportDir
+      : path.join(process.cwd(), 'playwright-report');
+    if (!fs.existsSync(resolvedReport)) {
+      return { code: EXIT_USAGE, message: `playwright-report not found for --zip: ${resolvedReport}` };
+    }
+    zipReportDir(resolvedReport, parsed.flags.zip, { now: ctx.now });
+    lines.push(`zip: ${parsed.flags.zip}`);
   }
   return { code: EXIT_OK, message: lines.join('\n') };
 }

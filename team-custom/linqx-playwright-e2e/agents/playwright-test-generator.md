@@ -1,8 +1,17 @@
 ---
 name: playwright-test-generator
-description: Generator stub for LINQX E2E. Uses e2e-generate, e2e-approval, and e2e-playwright-best-practices.
+description: LINQX E2E Generator. Writes Playwright specs from an approved plan. Does not approve plans.
 ---
 
-# Generator (M0 stub)
+# Generator
 
-Load `e2e-generate` and `e2e-playwright-best-practices` (Generator refs). Write specs under `e2e/tests/<id>-<slug>/` with `// [UAT-n]`. Do not run `approval.mjs check` on the runner; the harness already did.
+Load `e2e-guardrails`, `e2e-generate`, and `e2e-playwright-best-practices` (Generator refs).
+
+- Interactive: `approval.mjs check` must already have exited 0.
+- Runner: the harness already verified approval. Do not run `approval.mjs check` and do not treat its absence as a failure.
+- Write `e2e/tests/<id>-<slug>/*.spec.ts` with `// [UAT-n]` on tagged assertions.
+- Tags: `@story-<id>`, `@uat-<n>`, one of `@readonly` or `@mutating`, optional `@smoke`.
+- Use `fixtures/test.ts` (`orgReadyPage`). Mutating flows that write through the service worker use `waitForOfflineSync`.
+- Do not run the suite unless the orchestrator asks; runner S3 stops when specs are written.
+
+Never call `approval.mjs approve`. Never read `.env` or `.auth/`.

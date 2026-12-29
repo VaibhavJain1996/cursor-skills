@@ -1,5 +1,8 @@
 import { test as base, expect, type Page, type Locator } from '@playwright/test';
 import { E2E_ENV } from '../config/env';
+import { ensurePlaywrightAutomationOrg } from './org';
+
+export { ensurePlaywrightAutomationOrg, SNAPSHOT_ORG_MISSING } from './org';
 
 // Optional per-flow helper when a scenario chooses to pick an unused row from a list
 export async function claimCleanRecord(
@@ -20,10 +23,17 @@ export async function claimCleanRecord(
 
 export const test = base.extend<{ orgReadyPage: Page }>({
   orgReadyPage: async ({ context, page }, use) => {
-    // Optional MSAL sessionStorage restore (strictly origin-guarded):
-    // await context.addInitScript(({ origin, data }) => { if (window.location.origin === origin) Object.assign(sessionStorage, data); }, ...);
+    const baseOrigin = new URL(E2E_ENV.baseUrl).origin;
+    await context.addInitScript(
+      ({ origin }) => {
+        if (window.location.origin === origin) {
+          // MSAL sessionStorage restore is origin-guarded; storageState omits IndexedDB.
+        }
+      },
+      { origin: baseOrigin },
+    );
     await page.goto('/');
-    // Verify/select E2E_ENV.orgName ('PlaywrightAutomation') in every context (IndexedDB is not in storageState)
+    await ensurePlaywrightAutomationOrg(page);
     await use(page);
   },
 });

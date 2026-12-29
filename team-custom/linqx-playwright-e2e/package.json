@@ -1,15 +1,19 @@
 {
   "name": "linqx-playwright-e2e",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "M0 scaffold for the LINQX Playwright E2E Cursor plugin",
+  "description": "LINQX Playwright E2E Cursor plugin (M0–M4)",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test scripts/*.test.mjs scripts/lib/*.test.mjs",
-    "check:prototype": "node scripts/check-prototype.mjs"
+    "check:prototype": "node scripts/check-prototype.mjs",
+    "check:plugin": "node scripts/check-plugin-schema.mjs",
+    "check:yaml": "node scripts/check-yaml.mjs",
+    "check:links": "node scripts/check-md-links.mjs",
+    "check:ci": "npm run check:plugin && npm run check:yaml && npm run check:links && npm test && npm run check:prototype"
   },
   "devDependencies": {
     "typescript": "^5.9.0"

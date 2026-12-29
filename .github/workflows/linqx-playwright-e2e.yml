@@ -23,8 +23,16 @@ jobs:
           node-version: '22'
       - name: Install plugin test deps
         run: npm ci
+      - name: plugin.json schema
+        run: npm run check:plugin
+      - name: YAML lint
+        run: npm run check:yaml
+      - name: Markdown link check
+        run: npm run check:links
       - name: node --test
         run: npm test
+      - name: prototype checker
+        run: npm run check:prototype
       - name: Install template deps and typecheck
         working-directory: team-custom/linqx-playwright-e2e/templates/e2e
         env:
