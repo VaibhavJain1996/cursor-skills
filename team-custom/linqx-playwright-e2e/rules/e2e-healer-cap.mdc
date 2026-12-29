@@ -1,0 +1,6 @@
+---
+description: "Apply when healing a failing LINQX Playwright spec."
+globs: ["e2e/tests/**"]
+alwaysApply: false
+---
+Load **e2e-heal**. Maximum 3 Healer attempts per spec. The Healer never calls `healer-guard.mjs`; the harness or interactive orchestrator does.

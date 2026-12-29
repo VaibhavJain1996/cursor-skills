@@ -1,0 +1,14 @@
+{
+  "approvers": [
+    {
+      "name": "Example Approver",
+      "ids": ["test-sender-id-1", "test-ado-id-1"],
+      "emails": ["approver@example.com"]
+    },
+    {
+      "name": "Second Example Approver",
+      "ids": ["test-sender-id-2"],
+      "emails": ["second.approver@example.com"]
+    }
+  ]
+}

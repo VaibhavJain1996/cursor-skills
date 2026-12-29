@@ -1,0 +1,6 @@
+---
+description: "Apply when generating Playwright E2E tests or checking whether a plan is approved."
+globs: ["e2e/specs/**", "e2e/tests/**"]
+alwaysApply: false
+---
+Load **e2e-approval**. Do not generate until `approval.mjs check` exits 0. Subagents never call `approval.mjs approve`.

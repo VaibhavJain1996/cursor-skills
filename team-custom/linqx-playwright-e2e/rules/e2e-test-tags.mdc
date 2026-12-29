@@ -1,0 +1,6 @@
+---
+description: "Apply when writing or generating LINQX Playwright specs that need story, UAT, readonly/mutating, or smoke tags."
+globs: ["e2e/tests/**"]
+alwaysApply: false
+---
+Every spec needs `@story-<id>`, `@uat-<n>`, and one of `@readonly` or `@mutating`. `@smoke` is optional. Spec Sec 5.3.

@@ -1,0 +1,6 @@
+---
+description: "Apply when editing Playwright assertions tagged // [UAT-n]."
+globs: ["e2e/tests/**"]
+alwaysApply: false
+---
+Load **e2e-uat-guard**. Never weaken a `[UAT-n]` matcher or expected value. Locator fixes are allowed.

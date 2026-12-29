@@ -1,0 +1,5 @@
+---
+description: "Apply when branching, pushing, or raising a PR for frac-pro-ops e2e/ Playwright work."
+alwaysApply: false
+---
+Load **e2e-branching**, which points at **linqx-branching-strategy**. Do not duplicate that skill's rules here.
