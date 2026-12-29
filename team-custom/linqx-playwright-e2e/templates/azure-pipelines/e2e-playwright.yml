@@ -1,0 +1,47 @@
+trigger: none
+schedules:
+  - cron: "0 23 * * *" # UTC = 4:30 AM IST, after the DevOps PlaywrightAutomation refresh window (12:00–4:00 AM IST, confirmed Dec 29, 2026)
+    displayName: Nightly QA E2E
+    branches: { include: [playwright_exploration] } # E2E_BASE_BRANCH per linqx-branching-strategy
+pool: { vmImage: 'ubuntu-latest' }
+variables:
+  - group: linqx-e2e-qa-secrets # E2E_BASE_URL, E2E_USERNAME (secret), E2E_PASSWORD (secret); org is constant PlaywrightAutomation
+jobs:
+  - job: PlaywrightE2E
+    timeoutInMinutes: 45
+    steps:
+      - task: NodeTool@0
+        inputs: { versionSpec: '22.x' }
+      - script: npm ci && npx playwright install chrome --with-deps
+        workingDirectory: e2e
+        displayName: Install E2E dependencies & Chrome
+      - script: npx playwright test
+        workingDirectory: e2e
+        displayName: Run deterministic Playwright E2E suite (zero LLM)
+        env:
+          CI: 'true'
+          E2E_BASE_URL: $(E2E_BASE_URL)
+          E2E_USERNAME: $(E2E_USERNAME)
+          E2E_PASSWORD: $(E2E_PASSWORD)
+      - script: node scripts/summary.mjs --ci
+        workingDirectory: e2e
+        condition: always()
+        displayName: Emit summary & test.fixme() warnings
+      - script: test -f test-results/junit.xml && echo '##vso[task.setvariable variable=HAS_JUNIT]true' || echo '##vso[task.setvariable variable=HAS_JUNIT]false'
+        workingDirectory: e2e
+        condition: always()
+        displayName: Check JUnit XML exists
+      - task: PublishTestResults@2
+        condition: and(succeededOrFailed(), eq(variables['HAS_JUNIT'], 'true'))
+        inputs:
+          testResultsFormat: 'JUnit'
+          testResultsFiles: 'e2e/test-results/junit.xml'
+      - script: test -d playwright-report && echo '##vso[task.setvariable variable=HAS_REPORT]true' || echo '##vso[task.setvariable variable=HAS_REPORT]false'
+        workingDirectory: e2e
+        condition: always()
+        displayName: Check HTML report exists
+      - task: PublishPipelineArtifact@1
+        condition: and(always(), eq(variables['HAS_REPORT'], 'true'))
+        inputs:
+          targetPath: 'e2e/playwright-report'
+          artifact: 'playwright-html-report'

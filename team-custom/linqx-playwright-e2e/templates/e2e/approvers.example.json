@@ -1,0 +1,19 @@
+{
+  "approvers": [
+    {
+      "name": "Rishabh Suri",
+      "ids": ["<teams-aad-user-id>", "<ado-identity-id>"],
+      "emails": ["<email>"]
+    },
+    {
+      "name": "Rupesh",
+      "ids": ["<teams-aad-user-id>", "<ado-identity-id>"],
+      "emails": ["<email>"]
+    },
+    {
+      "name": "Pulkit Singhal",
+      "ids": ["<teams-aad-user-id>", "<ado-identity-id>"],
+      "emails": ["<email>"]
+    }
+  ]
+}

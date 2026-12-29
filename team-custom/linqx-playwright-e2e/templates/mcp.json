@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "playwright-test": {
+      "command": "npm",
+      "args": ["--prefix", "e2e", "exec", "--", "playwright", "run-test-mcp-server", "-c", "e2e/playwright.config.ts"]
+    }
+  }
+}

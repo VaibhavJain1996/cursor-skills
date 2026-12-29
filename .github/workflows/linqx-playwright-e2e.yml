@@ -1,0 +1,32 @@
+name: linqx-playwright-e2e
+
+on:
+  push:
+    paths:
+      - 'team-custom/linqx-playwright-e2e/**'
+      - '.github/workflows/linqx-playwright-e2e.yml'
+  pull_request:
+    paths:
+      - 'team-custom/linqx-playwright-e2e/**'
+      - '.github/workflows/linqx-playwright-e2e.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: team-custom/linqx-playwright-e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install plugin test deps
+        run: npm ci
+      - name: node --test
+        run: npm test
+      - name: Install template deps and typecheck
+        working-directory: team-custom/linqx-playwright-e2e/templates/e2e
+        env:
+          E2E_BASE_URL: https://ops-qa.fracpro.ai
+        run: npm ci && npx tsc --noEmit -p ../tsconfig.json

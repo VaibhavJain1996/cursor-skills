@@ -1,0 +1,9 @@
+.env
+.approvers.json
+.auth/
+.runs/
+.claude/
+.mcp.json
+playwright-report/
+test-results/
+node_modules/
