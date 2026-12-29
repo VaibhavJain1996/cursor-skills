@@ -26,7 +26,7 @@ function makeCli(repo) {
       if (prompt.includes('Stage S3')) {
         writeFile(
           path.join(repo, 'e2e', 'tests', '149971-invoice-reconciliation', 'heading.spec.ts'),
-          "import { test, expect } from '../../fixtures/test';\ntest('heading', { tag: ['@story-149971', '@uat-1', '@readonly'] }, async ({ orgReadyPage }) => {\n  // [UAT-1]\n  await expect(orgReadyPage.getByRole('heading')).toBeVisible();\n});\n",
+          "import { test, expect } from '../../fixtures/test';\ntest('heading', { tag: ['@story-149971', '@uat-1', '@readonly'] }, async ({ authenticatedPage }) => {\n  // [UAT-1]\n  await expect(authenticatedPage.getByRole('heading')).toBeVisible();\n});\n",
         );
         return { code: 0 };
       }

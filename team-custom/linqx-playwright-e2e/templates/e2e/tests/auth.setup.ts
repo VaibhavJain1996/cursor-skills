@@ -2,7 +2,6 @@ import { test as setup, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { E2E_ENV, requireCredentials } from '../config/env';
-import { ensurePlaywrightAutomationOrg } from '../fixtures/org';
 
 const B2C_TIMEOUT_MS = 28_000;
 const AUTH_BUDGET_MS = 40_000;
@@ -45,7 +44,6 @@ setup('authenticate', async ({ browser }) => {
       try {
         await page.goto('/', { timeout: B2C_TIMEOUT_MS });
         if (await looksAuthenticated(page)) {
-          await ensurePlaywrightAutomationOrg(page);
           await context.close();
           return;
         }
@@ -64,11 +62,9 @@ setup('authenticate', async ({ browser }) => {
       await page.waitForURL((url) => url.origin === new URL(E2E_ENV.baseUrl).origin, { timeout: B2C_TIMEOUT_MS });
     }
     await expect.poll(async () => looksAuthenticated(page), { timeout: B2C_TIMEOUT_MS }).toBeTruthy();
-    await ensurePlaywrightAutomationOrg(page);
     await context.storageState({ path: E2E_ENV.authFile });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (message.includes('PlaywrightAutomation')) throw err;
     throw new Error(`B2C login failed (zero retries): ${message}`);
   } finally {
     await context.close();

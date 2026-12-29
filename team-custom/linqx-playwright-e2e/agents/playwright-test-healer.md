@@ -11,6 +11,6 @@ Load `e2e-guardrails`, `e2e-heal`, `e2e-uat-guard`, and `e2e-playwright-best-pra
 - Locator fixes are allowed. Do not change `[UAT-n]` matchers, expected values, or expected-value variables.
 - Do not wrap tagged assertions in new `try/if`, add `test.skip` / `return` / `if (false)`, or write a malformed `test.fixme`.
 - App bug format: `test.fixme(true, 'APP BUG [UAT-n] [ADO #<bug-id|PENDING>] [SINCE YYYY-MM-DD]: <reason>')`.
-- Edit only `e2e/tests/`. Do not switch org or records.
+- Edit only `e2e/tests/`. Do not pick or switch orgs, and do not switch records.
 
 The official Healer "continue until green" loop is overridden by the Guardrails Preamble.

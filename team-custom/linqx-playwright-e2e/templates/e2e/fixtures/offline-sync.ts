@@ -1,5 +1,5 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import { test as orgTest } from './test';
+import { test as authTest } from './test';
 
 const SYNC_URL = /\/v1\/sync\//i;
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -86,7 +86,7 @@ export async function waitForOfflineSync(
   }
 }
 
-export const test = orgTest.extend<{ waitForOfflineSync: (page: Page, opts?: { timeoutMs?: number }) => Promise<void> }>({
+export const test = authTest.extend<{ waitForOfflineSync: (page: Page, opts?: { timeoutMs?: number }) => Promise<void> }>({
   waitForOfflineSync: async ({}, use, testInfo) => {
     await use((page, opts) => waitForOfflineSync(page, testInfo, opts));
   },

@@ -34,7 +34,9 @@ The plugin never hardcodes approver IDs or emails.
 2. Replace placeholders with real IDs and emails only in that uncommitted file.
 3. On the runner VM the allowlist is `/etc/e2e-approvers.json`.
 
+QA credentials are pre-mapped to `PlaywrightAutomation`. The plugin does not pick or switch orgs.
+
 ## Live validation still required
 
-- QA smoke: `auth.setup.ts` + `seed.spec.ts` on `PlaywrightAutomation`
+- QA smoke: `auth.setup.ts` + `seed.spec.ts` after B2C login (credentials already mapped to `PlaywrightAutomation`)
 - E2E Runner VM: Cursor CLI + `xvfb-run -a`, root-owned marker/approvers files, vaulted secrets

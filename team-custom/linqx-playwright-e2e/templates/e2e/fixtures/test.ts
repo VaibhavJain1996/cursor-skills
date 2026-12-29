@@ -1,8 +1,5 @@
 import { test as base, expect, type Page, type Locator } from '@playwright/test';
 import { E2E_ENV } from '../config/env';
-import { ensurePlaywrightAutomationOrg } from './org';
-
-export { ensurePlaywrightAutomationOrg, SNAPSHOT_ORG_MISSING } from './org';
 
 // Optional per-flow helper when a scenario chooses to pick an unused row from a list
 export async function claimCleanRecord(
@@ -21,8 +18,8 @@ export async function claimCleanRecord(
   throw new Error(`No clean record matching predicate in ${E2E_ENV.orgName}`);
 }
 
-export const test = base.extend<{ orgReadyPage: Page }>({
-  orgReadyPage: async ({ context, page }, use) => {
+export const test = base.extend<{ authenticatedPage: Page }>({
+  authenticatedPage: async ({ context, page }, use) => {
     const baseOrigin = new URL(E2E_ENV.baseUrl).origin;
     await context.addInitScript(
       ({ origin }) => {
@@ -33,7 +30,6 @@ export const test = base.extend<{ orgReadyPage: Page }>({
       { origin: baseOrigin },
     );
     await page.goto('/');
-    await ensurePlaywrightAutomationOrg(page);
     await use(page);
   },
 });
