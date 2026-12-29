@@ -4,7 +4,7 @@ description: "LINQX branching, merge and pull request strategy for frac-pro-ops 
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 # LINQX branching strategy (frac-pro-ops, chat-ai)
@@ -72,3 +72,12 @@ The only branch questions are the interactive source-branch card (0.6a, always),
 
 ## chat-ai
 chat-ai does **not** have `release_*` or `unified_*` branches. Its environment branches (verified in ADO) are `main`, `qa`, `uat`, `preprod` and `prod`, and its work branches use prefixes such as `story/us-<id>-<description>`, `feature/...`, `task/...` and `fix/...`. The flow above doesn't apply as-is: ask for the source/base branch with the card in 0.6a (`xena-qa` clickable, `xena-uat` clickable, or a typed custom branch), then cut the feature branch from the latest of the chosen branch (see 0.4); confirm merge and PR targets with the tech lead before merging or raising a PR in chat-ai, and don't invent `release_*` / `unified_*` names there.
+
+## Playwright E2E test automation (`frac-pro-ops` — `e2e/`)
+
+For `e2e/` Playwright work in `frac-pro-ops`, the long-lived base branch is configured by **`E2E_BASE_BRANCH`** (default: **`playwright_exploration`**, already present on `origin` at `2ba44ca75b`). This section overrides **0.1, 0.2, 0.3, 0.6, 0.6a, 1.2, and section 7** (no source-branch card or prompt; base is always the latest `E2E_BASE_BRANCH`, i.e., `playwright_exploration`), **1.4** (overrides both the source-branch card and the clause *"push the feature branch without asking for a separate confirmation"*—the story branch is pushed only after explicit approval), **6.1** (PR target = `E2E_BASE_BRANCH` / `playwright_exploration`), **6.4** (the PR into `E2E_BASE_BRANCH` is prepared and shown, and the story branch push + PR creation happen only after a single explicit approval, e.g., `Push <id>` on the E2E Runner), and **2.1–4.2 plus the guardrails promotion clause** (`e2e/` story branches are never merged into `release_*` and never promoted through `release_<env>` -> `unified_<env>`; their only PR target is `E2E_BASE_BRANCH` / `playwright_exploration`). All other work keeps the existing `release_<env>` -> `unified_<env>` ladder.
+
+- **Long-lived trunk (`E2E_BASE_BRANCH` = `playwright_exploration`):** Existing trunk branch off `unified_production` on `origin` (`Stratagen/FracPro-OPS/frac-pro-ops`). Nightly ADO E2E pipelines run against `playwright_exploration`.
+- **Per-story branches:** Fetch and pull the latest `E2E_BASE_BRANCH` (`playwright_exploration`), then cut a short-lived branch named `<work item ID>-<short-description>-e2e` (fits 1.3, e.g., `149971-invoice-reconciliation-e2e`). On the E2E Runner, `<short-description>` is the harness-computed `slug` (spec Sec 8.2), and the harness creates this branch (appending `-<runId timestamp>` if it already exists locally or on `origin`); local story branches left by failed, cancelled, or expired runner runs are removed by the harness after being saved to `e2e/.runs/`.
+- **Pull requests & guardrails:** Never commit or push directly to `playwright_exploration` (`E2E_BASE_BRANCH`), `unified_*`, or `release_*` (enforced by ADO branch policies), and never force-push. **After a single explicit approval (`Push <id>` on the E2E Runner, or dev confirmation interactively), push `<work item ID>-<short-description>-e2e` and create the PR into `playwright_exploration` (`E2E_BASE_BRANCH`)** (linking `AB#<id>` in the title and summarizing the plan, report, and UAT coverage in the description). On the E2E Runner, the harness performs both the push and PR creation itself using its vaulted `E2E_RUNNER_GIT_PAT`. **PR review and merge stay human**—never approve, enable auto-complete, or merge the PR yourself.
+- **Scheduled production sync:** `unified_production` is pulled into `playwright_exploration` (`E2E_BASE_BRANCH`) on a regular schedule via a short-lived sync branch merged into `playwright_exploration` by PR. Resolve sync conflicts on that sync branch—never push to `unified_production` and never merge `playwright_exploration` back into `unified_production`.
