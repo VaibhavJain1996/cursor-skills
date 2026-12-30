@@ -2,7 +2,7 @@
 # PAT -> service principal migration (planned): replace the linqx-e2e-qa-secrets
 # username/password variables with a workload identity / service connection that
 # can read the same QA secrets. Until that lands, keep secrets in the variable
-# group and never echo them. ADO_READONLY_PAT is runner-only and is not used here.
+# group and never echo them. Work-item reads use ADO_FULL_ACCESS_PAT (ADO_READONLY_PAT override). Git uses ADO_GIT. Those PATs are runner-only and are not used here.
 trigger: none
 schedules:
   - cron: "0 23 * * *" # UTC = 4:30 AM IST, after the DevOps PlaywrightAutomation refresh window (12:00–4:00 AM IST, confirmed Dec 29, 2026)
@@ -10,7 +10,7 @@ schedules:
     branches: { include: [playwright_exploration] } # E2E_BASE_BRANCH=playwright_exploration per linqx-branching-strategy
 pool: { vmImage: 'ubuntu-latest' }
 variables:
-  - group: linqx-e2e-qa-secrets # E2E_BASE_URL, E2E_USERNAME (secret), E2E_PASSWORD (secret); org is constant PlaywrightAutomation
+  - group: linqx-e2e-qa-secrets # E2E_BASE_URL, E2E_USERNAME (secret), E2E_PASSWORD (secret); default org PlaywrightAutomation; optional E2E_USERNAME_<ORG_SLUG>
   - name: E2E_BASE_BRANCH
     value: playwright_exploration
 jobs:

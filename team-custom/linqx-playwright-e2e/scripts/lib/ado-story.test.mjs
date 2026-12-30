@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildStoryJson, fetchAdoStory, parseUatsFromStory } from './ado-story.mjs';
+
+const fixtures = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 
 test('parses UAT criteria and builds story.json with slug paths', () => {
   const uats = parseUatsFromStory({
@@ -15,7 +20,20 @@ test('parses UAT criteria and builds story.json with slug paths', () => {
   });
   assert.equal(story.slug, 'invoice-reconciliation');
   assert.equal(story.paths.plan, 'e2e/specs/149971-invoice-reconciliation.md');
+  assert.equal(story.orgName, 'PlaywrightAutomation');
   assert.ok(story.storySha256);
+});
+
+test('numbered sections yield all 22 criteria even when two UAT tags appear', () => {
+  const text = fs.readFileSync(path.join(fixtures, 'numbered-ac-story.txt'), 'utf8');
+  const uats = parseUatsFromStory({
+    'Microsoft.VSTS.Common.AcceptanceCriteria': text,
+  });
+  assert.equal(uats.length, 22);
+  assert.equal(uats[0].n, 1);
+  assert.match(uats[0].text, /Field Ticket list/);
+  assert.equal(uats[21].n, 22);
+  assert.match(uats[21].text, /Logout/);
 });
 
 test('ADO fetch uses a mock and never needs a real network', async () => {

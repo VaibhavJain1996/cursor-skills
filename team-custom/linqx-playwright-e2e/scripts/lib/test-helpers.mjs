@@ -18,12 +18,21 @@ export function writeFile(filePath, contents) {
 
 export const VALID_PLAN = `# Invoice reconciliation
 
+**Org:** PlaywrightAutomation
+
 ### Test data
 Read-only list in PlaywrightAutomation.
+
+### Test users
+None. Super admin session is enough.
+
+### Orgs
+PlaywrightAutomation. Switch order: PlaywrightAutomation.
 
 Brainstorm coverage: included happy path; excluded mutating edits.
 
 - [UAT-1] heading is visible
+**Org:** PlaywrightAutomation
 
 **Seed:** \`e2e/tests/seed.spec.ts\`
 **File:** \`e2e/tests/149971-invoice-reconciliation/heading.spec.ts\`

@@ -1,4 +1,6 @@
 import { REQUIRED_HEADINGS } from './validate-input.mjs';
+import { DEFAULT_ORG } from './org-slug.mjs';
+import { extractOrgsFromStory, switchOrder } from './org-plan.mjs';
 
 function headingPresent(markdown, heading) {
   return new RegExp(`^${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(markdown);
@@ -39,6 +41,8 @@ export function buildPlannerInput({ story, brainstormMd, reviewerChangeRequests 
   const baseUrl = story?.baseUrl ?? story?.targetEnv ?? 'https://ops-qa.fracpro.ai';
   const design = story?.designDoc ?? story?.designDocPath ?? '(none)';
   const uats = story?.uats ?? story?.acceptanceCriteria ?? [];
+  const storyOrg = story?.orgName ?? DEFAULT_ORG;
+  const storyOrgs = story?.orgs?.length ? story.orgs : extractOrgsFromStory(`${title}\n${formatUats(uats)}`);
   const paths = story?.paths ?? {};
   const seed = paths.seed ?? 'e2e/tests/seed*.spec.ts';
   const plan = paths.plan ?? (id && slug ? `e2e/specs/${id}-${slug}.md` : 'e2e/specs/<id>-<slug>.md');
@@ -58,7 +62,9 @@ export function buildPlannerInput({ story, brainstormMd, reviewerChangeRequests 
       `ADO ID: ${id}`,
       `Title: ${title}`,
       `Target env: ${baseUrl}`,
-      `Org: PlaywrightAutomation`,
+      `Org: ${storyOrg}`,
+      `Orgs needed: ${storyOrgs.join(', ')}`,
+      `Switch order: ${switchOrder(storyOrgs).join(' -> ')}`,
       `Design doc: ${design}`,
       '',
       '## Acceptance Criteria',

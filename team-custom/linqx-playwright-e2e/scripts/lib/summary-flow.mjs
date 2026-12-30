@@ -118,6 +118,28 @@ export function runSummaryCli(argv, ctx = {}) {
       for (const warning of state.warnings ?? []) lines.push(`healer warning: ${warning}`);
     }
   }
+  const orgLog = path.join(path.dirname(resultsPath), 'org-changes.json');
+  if (fs.existsSync(orgLog)) {
+    try {
+      const changes = JSON.parse(fs.readFileSync(orgLog, 'utf8'));
+      for (const change of changes) {
+        lines.push(`org change: ${change.from} -> ${change.to} (${change.reason ?? 'switch'})`);
+      }
+    } catch {
+      lines.push('org change: unreadable org-changes.json');
+    }
+  }
+  const userLog = path.join(path.dirname(resultsPath), 'e2e-users-ledger.json');
+  if (fs.existsSync(userLog)) {
+    try {
+      const users = JSON.parse(fs.readFileSync(userLog, 'utf8'));
+      for (const user of users) {
+        lines.push(`e2e user: ${user.userName} org=${user.org} role=${user.role} reused=${Boolean(user.reused)}`);
+      }
+    } catch {
+      lines.push('e2e user: unreadable e2e-users-ledger.json');
+    }
+  }
   if (parsed.flags.zip) {
     const reportDir = parsed.flags.report ?? path.join(path.dirname(resultsPath), '..', 'playwright-report');
     const resolvedReport = fs.existsSync(reportDir)

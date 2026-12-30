@@ -8,6 +8,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
+  globalTeardown: './global-teardown.ts',
   reporter: [
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
@@ -23,7 +24,7 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'setup', testMatch: /auth\.setup\.ts/, timeout: 40_000 },
+    { name: 'setup', testMatch: /auth\.setup\.ts/, timeout: 120_000 },
     { name: 'chrome', dependencies: ['setup'], use: { storageState: E2E_ENV.authFile } },
   ],
 });

@@ -9,7 +9,7 @@ VM-only. One story at a time. Entry: `node scripts/runner.mjs`. Spec Sec 8.
 
 - Chat commands: `Run <id>`, `Approved <id>`, `Changes <id>: <notes>`, `Cancel <id>`, `Push <id>`, `Resume <id>`, `Unlock <id>`.
 - Human gates stay isolated: `scripts/lib/review-gate.mjs` and `scripts/lib/push-gate.mjs`.
-- Secrets (`ADO_READONLY_PAT`, `E2E_RUNNER_SECRET`, `E2E_RUNNER_GIT_PAT`) live in harness env only and are stripped from Cursor CLI and Playwright children.
+- Secrets (`ADO_FULL_ACCESS_PAT`, optional `ADO_READONLY_PAT` override, `ADO_GIT`, `E2E_RUNNER_SECRET`) live in harness env only and are stripped from Cursor CLI and Playwright children. Git operations use `ADO_GIT`.
 - Cursor CLI: `xvfb-run -a <cursor-cli> -p "<stage prompt + preamble>"`.
 - Setup requires `/etc/e2e-runner-host`, `/etc/e2e-approvers.json`, and a non-approver git email.
 - Push and PR into `playwright_exploration` happen only after allowlisted `Push <id>`.

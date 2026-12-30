@@ -9,7 +9,7 @@ const errors = [];
 for (const key of ['name', 'description', 'version', 'author', 'linqxDependencies']) {
   if (plugin[key] == null) errors.push(`plugin.json missing ${key}`);
 }
-if (plugin.version !== '0.2.0') errors.push(`expected version 0.2.0, got ${plugin.version}`);
+if (plugin.version !== '0.3.0') errors.push(`expected version 0.3.0, got ${plugin.version}`);
 if (!Array.isArray(plugin.linqxDependencies) || plugin.linqxDependencies.length < 4) {
   errors.push('linqxDependencies must list the four required deps');
 }

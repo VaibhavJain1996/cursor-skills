@@ -34,9 +34,10 @@ The plugin never hardcodes approver IDs or emails.
 2. Replace placeholders with real IDs and emails only in that uncommitted file.
 3. On the runner VM the allowlist is `/etc/e2e-approvers.json`.
 
-QA credentials are pre-mapped to `PlaywrightAutomation`. The plugin does not pick or switch orgs.
+The default QA login is a CarboAdmin super admin. Tests run in `PlaywrightAutomation` unless the story names another org. The org seed detects the current org from `GET /api/auth/auth/user`, switches through Admin > Users when needed, logs out, and logs in again. Optional `E2E_USERNAME_<ORG_SLUG>` credentials skip the switch. Created `e2e-auto-` users get a password only after the super admin edits that user and sets one. Passwords stay in gitignored `.auth/e2e-users.json` mode 0600.
 
 ## Live validation still required
 
-- QA smoke: `auth.setup.ts` + `seed.spec.ts` after B2C login (credentials already mapped to `PlaywrightAutomation`)
+- QA smoke: `auth.setup.ts` + `seed.spec.ts` after B2C login and org verify
+- Admin Users selectors, including the edit-only password field, still need Planner and Healer confirmation on live QA
 - E2E Runner VM: Cursor CLI + `xvfb-run -a`, root-owned marker/approvers files, vaulted secrets

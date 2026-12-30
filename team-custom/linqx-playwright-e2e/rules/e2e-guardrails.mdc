@@ -3,4 +3,4 @@ description: "Apply on LINQX Playwright E2E files under e2e/. Injects Guardrails
 globs: ["e2e/**"]
 alwaysApply: false
 ---
-Load **e2e-guardrails**. Never weaken `[UAT-n]` assertions, never call `approval.mjs approve`, never read `.env` or `.auth/`. Spec Sec 5.
+Load **e2e-guardrails**. Never weaken `[UAT-n]` assertions, never call `approval.mjs approve`, never read `.env` or `.auth/`. Create only `e2e-auto-` users. Edit only those users plus the super admin own org field. Never edit, deactivate, or delete other users. Spec Sec 5.
