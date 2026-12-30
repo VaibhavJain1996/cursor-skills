@@ -153,6 +153,18 @@
       "license": "MIT + Commons Clause"
     },
     {
+      "name": "vercel-react-native-skills",
+      "source": "vercel-react-native-skills",
+      "description": "React Native and Expo best practices for everyday coding: list performance, UI patterns, navigation, rendering and state, from vercel-labs/agent-skills; scoped to the ops-mobile React Native app",
+      "license": "MIT"
+    },
+    {
+      "name": "react-native-best-practices",
+      "source": "react-native-best-practices",
+      "description": "React Native performance optimization: FPS and re-renders, startup time (TTI), bundle size, memory and profiling, from Callstack (callstackincubator/agent-skills); scoped to the ops-mobile React Native app",
+      "license": "MIT"
+    },
+    {
       "name": "302-frameworks-spring-boot-rest",
       "source": "team-custom/302-frameworks-spring-boot-rest",
       "description": "Spring Boot REST API design: status codes, DTOs, validation, idempotency keys (409), ETag/If-Match concurrency (412), Problem Details and contract-first OpenAPI",

@@ -1,0 +1,8 @@
+---
+description: "React Native / Expo everyday coding patterns (ops-mobile only): lists, UI patterns, navigation, rendering and state; apply the vercel-react-native-skills skill. Not for Angular (frac-pro-ops). Performance work (FPS, re-renders, startup time, bundle size, memory, profiling) belongs to the react-native-best-practices plugin."
+globs: "**/*.tsx, **/metro.config.js, **/app.config.ts, **/eas.json"
+alwaysApply: false
+---
+When creating or editing React Native / Expo code in these files (the ops-mobile app), read and follow the vercel-react-native-skills skill (skills/react-native-skills/SKILL.md and its rules/) before writing code.
+This plugin owns everyday React Native / Expo coding patterns. For performance diagnosis, profiling, FPS, re-renders, startup time (TTI), bundle size or memory, defer to the react-native-best-practices plugin.
+Never apply this rule to Angular code such as frac-pro-ops.

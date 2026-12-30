@@ -1,0 +1,9 @@
+{
+  "name": "react-native-best-practices",
+  "description": "React Native performance optimization guidance (FPS and re-renders, startup time, bundle size, memory, profiling) from Callstack, scoped to the ops-mobile React Native app",
+  "version": "1.0.0",
+  "author": { "name": "Callstack Incubator; packaged by Rishabh Suri" },
+  "repository": "https://github.com/callstackincubator/agent-skills/tree/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/skills/react-native-best-practices",
+  "license": "MIT",
+  "keywords": ["react-native", "expo", "mobile", "performance", "profiling"]
+}

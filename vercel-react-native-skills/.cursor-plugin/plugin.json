@@ -1,0 +1,9 @@
+{
+  "name": "vercel-react-native-skills",
+  "description": "React Native and Expo best practices for everyday coding (lists, UI patterns, navigation, rendering, state) from vercel-labs/agent-skills, scoped to the ops-mobile React Native app",
+  "version": "1.0.0",
+  "author": { "name": "Vercel, Inc.; packaged by Rishabh Suri" },
+  "repository": "https://github.com/vercel-labs/agent-skills/tree/18e8440f8e9eebe072fe1617bf19af957e942a97/skills/react-native-skills",
+  "license": "MIT",
+  "keywords": ["react-native", "expo", "mobile", "typescript"]
+}

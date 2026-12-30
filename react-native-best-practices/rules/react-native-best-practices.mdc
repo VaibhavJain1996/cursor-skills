@@ -1,0 +1,8 @@
+---
+description: "React Native / Expo performance and profiling (ops-mobile only): FPS, re-renders, startup time (TTI), bundle size, memory leaks and native performance; apply the react-native-best-practices skill by Callstack. Not for Angular (frac-pro-ops). Everyday coding patterns belong to the vercel-react-native-skills plugin."
+globs: "**/*.tsx, **/metro.config.js, **/app.config.ts, **/eas.json"
+alwaysApply: false
+---
+When working on React Native / Expo performance in these files (the ops-mobile app), such as slow or janky UI, re-renders, slow startup, app or bundle size, or memory issues, read and follow the react-native-best-practices skill (skills/react-native-best-practices/SKILL.md and references/) before changing code.
+This plugin owns React Native performance and profiling. For everyday coding patterns (lists, UI patterns, navigation, rendering, state), defer to the vercel-react-native-skills plugin.
+Never apply this rule to Angular code such as frac-pro-ops.

@@ -28,6 +28,8 @@ Agent skills for Cursor.
 | [redis-best-practices](redis-best-practices/skills/redis-best-practices/SKILL.md) | mindrally/skills | Apache-2.0 |
 | [logging-best-practices](logging-best-practices/skills/logging-best-practices/SKILL.md) | mindrally/skills | Apache-2.0 |
 | [senior-devops](senior-devops/skills/senior-devops/SKILL.md) | borghei/claude-skills | MIT + Commons Clause |
+| [vercel-react-native-skills](vercel-react-native-skills/skills/react-native-skills/SKILL.md) | vercel-labs/agent-skills (React Native / Expo everyday coding patterns, ops-mobile) | MIT |
+| [react-native-best-practices](react-native-best-practices/skills/react-native-best-practices/SKILL.md) | callstackincubator/agent-skills (React Native performance and profiling, ops-mobile) | MIT |
 
 ## Team custom plugins
 
