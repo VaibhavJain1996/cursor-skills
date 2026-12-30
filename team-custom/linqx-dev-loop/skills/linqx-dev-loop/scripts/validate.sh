@@ -2,15 +2,23 @@
 # validate.sh - deterministic validation for linqx-dev-loop (the Builder runs it; nobody edits its report).
 #
 # Usage (from the repo root):
-#   validate.sh --base <sha> --out <dir> [--stacks java,python,angular]
+#   validate.sh --base <sha> --out <dir> [--stacks java,python,angular] [--full]
 #
 # Steps, in order:
 #   a. Typecheck (fails fast: if it fails, b is marked NOT_RUN and d is SKIPPED)
 #        java    compile + test-compile (mvn/gradle, wrapper if present)
 #        python  mypy if configured, else python3 -m compileall on the changed files
-#        angular tsc --noEmit -p tsconfig.app.json (or ng build if there's no tsconfig.app.json)
+#        angular tsc --noEmit -p tsconfig.app.json, else -p src/tsconfig.app.json (fracproop-ui);
+#                ng build only if neither exists
 #   b. Tests
-#        java    mvn/gradle test       python  pytest       angular  ng test --watch=false
+#        java    mvn/gradle test       python  pytest
+#        angular inner runs (default): only the affected specs, with
+#                ng test --watch=false --browsers=ChromeHeadless --include=<spec> ...
+#                Affected = changed *.spec.ts/*.test.ts files, plus the sibling spec of each changed
+#                .ts/.html/.scss/.css file (foo.component.html -> foo.component.spec.ts). If no spec
+#                matches, the full suite runs instead.
+#        angular --full: the full suite (ng test --watch=false --browsers=ChromeHeadless). Used once,
+#                at the end of the post-loop gates (references/post-loop.md, P4D).
 #   c. SonarQube: PARKED. Reports S1 SKIPPED and doesn't fail OVERALL (see the stub below).
 #   d. TDD evidence (T1): runs only when a and b passed. Builds a temp reverse tree (HEAD's changed
 #        tests + BASE's production logic) and runs only the changed tests; they must fail on BASE
@@ -40,14 +48,15 @@
 # VALIDATE_TDD_RUNNER_CMD (optional test-only override for T1 reverse-tree runner).
 set -euo pipefail
 
-usage() { sed -n '2,38p' "$0" >&2; exit 2; }
+usage() { sed -n '2,46p' "$0" >&2; exit 2; }
 
-base="" out="" stacks_arg=""
+base="" out="" stacks_arg="" full=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base)   base="${2:-}"; shift 2 ;;
     --out)    out="${2:-}"; shift 2 ;;
     --stacks) stacks_arg="${2:-}"; shift 2 ;;
+    --full)   full=1; shift ;;
     -h|--help) usage ;;
     *) echo "unknown argument: $1" >&2; usage ;;
   esac
@@ -244,6 +253,8 @@ for p in $ng_projects; do
     skip_or_notrun tc A1 "$p" "tsc --noEmit" NOT_RUN "node_modules missing: run npm ci in $p"
   elif [ -f "$root/$p/tsconfig.app.json" ]; then
     run_check tc A1 "$p" "$p" npx --no-install tsc --noEmit -p tsconfig.app.json
+  elif [ -f "$root/$p/src/tsconfig.app.json" ]; then
+    run_check tc A1 "$p" "$p" npx --no-install tsc --noEmit -p src/tsconfig.app.json
   else
     run_check tc A1 "$p" "$p" npx --no-install ng build
   fi
@@ -269,12 +280,44 @@ for p in $py_projects; do
     skip_exit=5 run_check test P2 "$p" "$p" "$PY" -m pytest -q
   else skip_or_notrun test P2 "$p" "python -m pytest" NOT_RUN "python or pytest not installed"; fi
 done
+# ng_affected_includes <project>: prints "--include=<spec> ..." for the affected specs that exist
+# at HEAD (paths relative to the project), or nothing if none match.
+ng_affected_includes() {
+  local p="$1" f rel pre cand out="" seen=" "
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    if [ "$p" = "." ]; then rel="$f"
+    else case "$f" in "$p"/*) rel="${f#"$p"/}" ;; *) continue ;; esac
+    fi
+    cand=""
+    case "$rel" in
+      *.spec.ts|*.test.ts|*.spec.js|*.test.js) cand="$rel" ;;
+      *.component.html|*.component.scss|*.component.css)
+        pre="${rel%.*}"; cand="$pre.spec.ts" ;;
+      *.ts) cand="${rel%.ts}.spec.ts" ;;
+      *.html|*.scss|*.css) pre="${rel%.*}"; cand="$pre.spec.ts" ;;
+      *) continue ;;
+    esac
+    [ -f "$root/$p/$cand" ] || continue
+    case "$seen" in *" $cand "*) continue ;; esac
+    seen="$seen$cand "
+    out="${out:+$out }--include=$cand"
+  done <<EOT
+$changed
+EOT
+  printf '%s' "$out"
+}
 for p in $ng_projects; do
+  ng_inc=""
+  [ "$full" = 1 ] || ng_inc="$(ng_affected_includes "$p")"
   if [ ! -d "$root/$p/node_modules" ]; then
     skip_or_notrun test A2 "$p" "ng test" NOT_RUN "node_modules missing: run npm ci in $p"
   elif [ -n "${LINQX_NG_TEST_CMD:-}" ]; then
     # shellcheck disable=SC2086
     run_check test A2 "$p" "$p" $LINQX_NG_TEST_CMD
+  elif [ -n "$ng_inc" ]; then
+    # shellcheck disable=SC2086
+    run_check test A2 "$p" "$p" npx --no-install ng test --watch=false --browsers=ChromeHeadless $ng_inc
   else
     run_check test A2 "$p" "$p" npx --no-install ng test --watch=false --browsers=ChromeHeadless
   fi

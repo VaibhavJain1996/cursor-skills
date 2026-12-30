@@ -1,15 +1,15 @@
 ---
 name: linqx-dev-self-check
-description: "LINQX developer self-check for frac-pro-ops and chat-ai: verify code leanness, run own sanity tests and document cross-module impact. Use before a commit or check-in, pushing, raising or updating a pull request, or moving a work item to QA / Ready for QA / Resolved, e.g. 'commit this', 'raise a PR', 'ready for QA', 'move US 164772 to QA'."
+description: "LINQX developer self-check for frac-pro-ops and chat-ai: verify code leanness, run own sanity tests and document cross-module impact. Use once before pushing, raising or updating a pull request, or moving a work item to QA / Ready for QA / Resolved, e.g. 'raise a PR', 'ready for QA', 'move US 164772 to QA'."
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 1.1.0
+  version: 1.2.0
 ---
 # Developer self-check gate: before check-in or QA hand-off (frac-pro-ops, chat-ai)
 
 ## When this applies
-Before any commit or check-in, pull request, or moving a work item to QA. Run all three checks, and report each one as pass or fail before going further.
+Once before pushing, raising or updating a pull request, or moving a work item to QA, not before every local commit. Run all three checks, and report each one as pass or fail before going further.
 
 ## 1. Code leanness
 - No unnecessary complexity: no dead code, commented-out blocks, debug logging, unused imports or variables, speculative abstractions or "just in case" options.
@@ -17,8 +17,8 @@ Before any commit or check-in, pull request, or moving a work item to QA. Run al
 - The diff contains only what the work item needs. Unrelated refactors or formatting go in a separate change.
 
 ## 2. Own sanity tests
-- Run the changed functionality yourself end to end, covering the happy path plus at least one edge or failure case taken from the acceptance criteria.
-- Run the existing automated tests for the touched area, and add or update tests where the repo already has them for that code.
+- Run the changed functionality yourself end to end, covering the happy path plus at least one edge or failure case taken from the acceptance criteria. If the app is already running locally, reuse it: for `fracproop-ui` check port 8086 (`npm start` serves there) first. Never kill, stop or restart a server the developer already has running.
+- Run the existing automated tests for the touched area, and add or update tests where the repo already has them for that code. If linqx-dev-loop's `validation-report.md` exists for this change (in `.linqx/dev-loop/<work-item>/`, including `final-validation/` when present) and its `HEAD:` matches the current `HEAD`, treat it as the automated-test evidence instead of running the tests again.
 - For production logic and bug fixes, follow Superpowers' **test-driven-development** skill (enforced mechanically via `validate.sh` `T1` reverse-tree proof inside **linqx-dev-loop**).
 - Record what was tested and the result: steps, data and outcome.
 

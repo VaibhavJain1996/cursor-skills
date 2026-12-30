@@ -4,7 +4,7 @@ description: "Use when a developer asks to build, implement or fix a LINQX work 
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # LINQX dev loop (parent)
@@ -82,7 +82,7 @@ The progress file ([references/progress-file.md](references/progress-file.md)) h
    - Same, and N = 5 → write the `PASS` line → `STOP cap`. **The Diagnoser doesn't run after pass 5.**
 **Post-loop gates (outside the inner Dev Loop, after a passing pass).** Full steps: [references/post-loop.md](references/post-loop.md).
 10. `P4B CODE REVIEW` (Post-Loop Gate A, max 3 rounds, local only): pin `HEAD` and `review-R/diff.patch` (`git diff -w BASE..HEAD`, exclusions applied) and dispatch a **fresh read-only Code Reviewer** (model `auto`) with `linqx-code-review`'s `roles/code-reviewer.md` (round 2+: prior round's `code-review-report.md`; never `builder-report.md`). Write the `REVIEW R` line. `NO_CHANGE`/`BLOCKED` are never `CLEAN` (retry once, then `STOP blocked`). **High and Medium both block; Low is advisory.** `CLEAN` → P4C. High/Medium on round 1 or 2 → **resume the exact same Builder** to auto-fix, commit and re-run `validate.sh`, then a fresh Code Reviewer for the next round. High/Medium still open after round 3 → `STOP review-cap` (exhaustion report, no PR).
-11. `P4C ARCH GRAPH` (Post-Loop Gate B, once): after Code Review is `CLEAN`. If `graph/` exists, **resume the same Builder** to update `graph/<module>.yaml` (and `graph/_modules.yaml` if a module was added) to the finalized `BASE..HEAD` diff, verify zero secrets in `graph/`, run any repo graph validator, commit and re-run `validate.sh`. Write the `GRAPH` line (`skipped` if no `graph/`) → P5.
+11. `P4C ARCH GRAPH` (Post-Loop Gate B, once): after Code Review is `CLEAN`. If `graph/` exists, **resume the same Builder** to update `graph/<module>.yaml` (and `graph/_modules.yaml` if a module was added) to the finalized `BASE..HEAD` diff, verify zero secrets in `graph/`, run any repo graph validator and commit; re-run `validate.sh` only if a path outside `graph/` changed. Write the `GRAPH` line (`skipped` if no `graph/`) → P4D (full Angular suite once; [references/post-loop.md](references/post-loop.md)) → P5.
 12. `P5 PROMOTE / PR`: promotion, conflict resolution and PR creation follow **linqx-branching-strategy** (sections 2–6; chat-ai note); tracking in [references/pr-step.md](references/pr-step.md). Pause (`W1 WAIT`, role `branching`) only when linqx-branching-strategy itself asks. When linqx-branching-strategy ends this step, append `STATE: PASSED | pass: N | pr: <url|pending manual creation>` → **end**.
 13. `P6 DIAGNOSER` (after passes 1–4 only): fill and dispatch the Diagnoser brief (after a pause: resume the same Diagnoser with `human-input.md`). Parse `DIAGNOSIS`.
     - `NEEDS_HUMAN` → `W1 WAIT` with role `diagnoser` and fix-plan's `Needs human` questions.

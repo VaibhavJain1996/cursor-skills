@@ -1,5 +1,5 @@
 ---
-description: "Apply whenever a developer is about to commit or check in, push, raise or update a pull request, or move a work item to QA / Ready for QA / Resolved in frac-pro-ops or chat-ai, e.g. 'commit this', 'raise a PR', 'ready for QA', 'move US 164772 to QA'."
+description: "Apply whenever a developer is about to push, raise or update a pull request, or move a work item to QA / Ready for QA / Resolved in frac-pro-ops or chat-ai, e.g. 'raise a PR', 'ready for QA', 'move US 164772 to QA'."
 alwaysApply: false
 ---
 Load the **linqx-dev-self-check** skill (`skills/linqx-dev-self-check/SKILL.md` in this plugin) and follow it before check-in or QA hand-off.

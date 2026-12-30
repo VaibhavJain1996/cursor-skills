@@ -43,6 +43,8 @@ Write a short numbered plan (3–8 steps) at the top of `builder-report.md` **be
 - Keep the scope tight: only what `request.md` (pass 1) or `fix-plan.md` (pass 2+) needs. No unrelated refactors, formatting or "while I'm here" fixes. List anything out of scope under **Out of scope noticed** in the report instead.
 - Match existing module patterns, reuse existing helpers before adding new ones, and make small coherent commits that each build.
 - Keep any started dev services running (dev server, API, watcher, database): report each one's URL or port, the command that started it, and how to stop it. Don't stop them unless the developer asks.
+- **Never kill or restart a dev server the developer already has running.** Before starting any dev server, check whether one is already listening: for `fracproop-ui` the start port is **8086** (`npm start` runs `ng serve --port 8086`), e.g. `curl -s -o /dev/null -w '%{http_code}' http://localhost:8086/` or `lsof -iTCP:8086 -sTCP:LISTEN` (Windows: `netstat -ano | findstr :8086`). If it answers, reuse it as it is: don't start another one, and don't stop, kill or restart it (it rebuilds on file changes by itself). Start one only if nothing is listening and a running app is actually needed, and list it under "Services left running".
+- **Angular unit tests:** never run bare `ng test`, `npm test` or any Karma watch run (`npm run test:watch`, `test:html`, `karma start`): they open a visible Chrome and stay in watch mode. For your own runs (e.g. watching a new test fail), use the targeted command `npx --no-install ng test --watch=false --browsers=ChromeHeadless --include=<spec>` with the spec file(s) you are working on. `validate.sh` runs the affected specs the same way; don't run the full suite yourself, it runs once at the end (post-loop P4D, done by the parent).
 - UI work follows linqx-ux-designer (Color Admin / Bootstrap 4, Angular 9.1 APIs only).
 - Commit locally on `{{BRANCH}}`, with messages that use the repo's convention (e.g. `AB#{{WORK_ITEM}} <what>`).
 - **Stage only the files you meant to change**, by path (`git add <path>...`). Never `git add -A` or `git add .`, and don't commit generated files, build output or caches.
@@ -71,7 +73,7 @@ Check IDs are written with the project, e.g. `J1[services/invoice-svc]` (`J1[roo
 | a. Typecheck, fails fast: if it fails, b is `NOT_RUN` | J1 | Java 21 / Spring Boot | compile + test-compile (`mvn` or `gradle`, wrapper if present) |
 | | P1 | Python FastAPI (chat-ai) | `mypy` if configured, else `python3 -m compileall` on the changed files |
 | | A1 | Angular 9.1 (fracproop-ui) | `tsc --noEmit -p tsconfig.app.json`, or `ng build` if there is no such tsconfig |
-| b. Tests | J2 / P2 / A2 | Java / Python / Angular | `mvn test` or `gradle test` / `pytest` / `ng test --watch=false` |
+| b. Tests | J2 / P2 / A2 | Java / Python / Angular | `mvn test` or `gradle test` / `pytest` / Angular: affected specs only, `ng test --watch=false --browsers=ChromeHeadless --include=<spec>` (full suite only if no spec matches) |
 | c. SonarQube | S1 | all touched | **Parked**: reports `SKIPPED (parked: awaiting Sonar token/setup)`. It doesn't fail `OVERALL`. Don't try to set up Sonar, a server, a token or a scanner. |
 | d. TDD evidence | T1 | all touched | Reverse-tree proof (`references/tdd-evidence.md`): changed tests must fail against `BASE` production code (`RED-PROVEN`); auto-exempts Tier C files. |
 
@@ -158,7 +160,7 @@ Only when `graph/` exists in the repo, after Code Review is `CLEAN`. The parent 
 - Keep the graph consistent with the finalized code: every `path` must exist, and node IDs and edge endpoints must resolve. If the repo has a graph validator, run it and quote its result.
 - **Verify zero secrets in `graph/`**: no tokens, passwords, keys, connection strings, SAS signatures or secret config values; record key names only. Report the kind and location of any secret found, never the value, and remove it.
 - If there is no structural change, or the module isn't mapped yet, change nothing under `graph/` and say so.
-- Commit the graph changes on the feature branch (stage them by path), re-run `validate.sh`, write `{{LOOP_DIR}}/graph-update/builder-report.md` (graph files updated, validator result, secrets check, commits) and return the one-line `STATUS` message.
+- Commit the graph changes on the feature branch (stage them by path). Then check `git diff --name-only <HEAD before your graph commit>..HEAD`: if every changed path is under `graph/`, **don't re-run `validate.sh`** (nothing it checks changed); record the latest passing validation result in your report instead. Otherwise re-run `validate.sh` (targeted, as in the inner passes). Write `{{LOOP_DIR}}/graph-update/builder-report.md` (graph files updated, validator result, secrets check, commits) and return the one-line `STATUS` message.
 
 ## Red Flags
 

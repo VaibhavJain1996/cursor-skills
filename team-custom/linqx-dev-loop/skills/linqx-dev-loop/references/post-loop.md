@@ -36,15 +36,28 @@ gd="$(git rev-parse --git-dir)"; printf 'head=%s\nverdict=CLEAN\n' "$(git rev-pa
 
 Only after Code Review is `CLEAN`.
 
-1. If `graph/` doesn't exist in the repo, write `GRAPH: skipped | note: graph/ not present` and go to P5.
+1. If `graph/` doesn't exist in the repo, write `GRAPH: skipped | note: graph/ not present` and go to P4D.
 2. Otherwise append `STATE: RUNNING | pass: N | stage: arch-graph`, create `graph-update/`, pin `HEAD`, write `graph-update/diff.patch` = `git diff BASE..HEAD`, and **resume the same Builder** (log `agent restarted` if a new one had to start) with the "Post-loop: architecture graph" brief ([roles/builder.md](../roles/builder.md)).
-3. The Builder updates `graph/<module>.yaml` (and `graph/_modules.yaml` if a module was added) to match the finalized `BASE..HEAD` diff, verifies zero secrets in `graph/`, runs any repo graph validator, commits on the feature branch and re-runs `validate.sh`.
-4. The parent checks `graph-update/builder-report.md` and the validation report. Done → write `GRAPH: updated | note: <files | no structural change>` → P5. If the Builder can't finish, finds a secret it can't remove, or validation fails and the Builder can't fix it → `STOP blocked`.
+3. The Builder updates `graph/<module>.yaml` (and `graph/_modules.yaml` if a module was added) to match the finalized `BASE..HEAD` diff, verifies zero secrets in `graph/`, runs any repo graph validator and commits on the feature branch. It re-runs `validate.sh` only if that commit changed a path outside `graph/`; if only `graph/` files changed, the re-run is skipped ([roles/builder.md](../roles/builder.md), "Post-loop: architecture graph").
+4. The parent checks `graph-update/builder-report.md` and the validation report. Done → write `GRAPH: updated | note: <files | no structural change>` → P4D. If the Builder can't finish, finds a secret it can't remove, or validation fails and the Builder can't fix it → `STOP blocked`.
 
-**Stamp refresh after P4C (`graph/`-only commits).** P4C usually commits `graph/` updates, which moves `HEAD` past `P4B_HEAD` and makes the P4B stamp stale. After P4C is done and its `validate.sh` passed:
+**Stamp refresh after P4C (`graph/`-only commits).** P4C usually commits `graph/` updates, which moves `HEAD` past `P4B_HEAD` and makes the P4B stamp stale. After P4C is done (and its `validate.sh` passed, if it was re-run):
 - Run `git diff --name-only <P4B_HEAD>..HEAD`.
 - If every changed path is under `graph/` (or nothing changed), refresh the stamp to the new `HEAD` with the same command as in P4B, so P5's push passes without reviewing the product code again.
 - If **any** path outside `graph/` changed, do **not** refresh the stamp. Run linqx-code-review again on the new `HEAD` (same brief and severity gate as P4B); only a `CLEAN` verdict lets you write the stamp for the new `HEAD` and continue to P5. High/Medium findings go back to the same Builder as in P4B.
+
+## P4D FINAL FULL SUITE (once, after P4C, before P5)
+
+The inner passes and the post-loop fix rounds run only the affected Angular specs. The full Angular suite runs **once**, here, after Code Review is `CLEAN` and P4C is done (or skipped):
+
+1. If no Angular project is in the `BASE..HEAD` diff (no changed `.ts/.js/.html/.scss/.css` under a folder with `angular.json`), skip: no `FULL` line needed.
+2. Otherwise the parent runs, from the repo root: `bash <scripts>/validate.sh --base <BASE> --out <LOOP_DIR>/final-validation --full`. `--full` runs `ng test --watch=false --browsers=ChromeHeadless` over the whole suite. The parent edits no code.
+3. Write `FULL: <HEAD short> | validation: <PASS|FAIL>`.
+   - `OVERALL: PASS` → P5.
+   - `OVERALL: FAIL` → resume the same Builder once with the failing rows to fix, commit and re-run the same `--full` command. If it still fails → `STOP blocked` (report the failing checks). A failure in a spec unrelated to the change is reported as such, not silently ignored.
+4. If the full run commits nothing, `HEAD` is unchanged and the P4B/P4C stamp stays valid.
+
+Resume: if the `GRAPH` line is written and Angular is in the diff but no `FULL` line exists, run P4D.
 
 ## Review-clean stamp at P5 (push review gate)
 
@@ -55,4 +68,4 @@ Before any push in P5, the branch being pushed must carry a stamp for its own `H
 
 ## Resume
 
-If the last `STATE:` line is `RUNNING` and the passing `PASS` line is already written, continue here: no `REVIEW` line for the current round → P4B for that round; last `REVIEW` is `ACTIONABLE_FINDINGS` on round 1 or 2 → same Builder fix, then the next round; last `REVIEW` is `CLEAN` and no `GRAPH` line → P4C; `GRAPH` line written → P5.
+If the last `STATE:` line is `RUNNING` and the passing `PASS` line is already written, continue here: no `REVIEW` line for the current round → P4B for that round; last `REVIEW` is `ACTIONABLE_FINDINGS` on round 1 or 2 → same Builder fix, then the next round; last `REVIEW` is `CLEAN` and no `GRAPH` line → P4C; `GRAPH` line written → P4D (full Angular suite once, if Angular is in the diff and no `FULL` line exists), then P5.
