@@ -1,4 +1,10 @@
-export const HARNESS_SECRETS = ['ADO_READONLY_PAT', 'E2E_RUNNER_SECRET', 'E2E_RUNNER_GIT_PAT'];
+export const HARNESS_SECRETS = [
+  'ADO_READONLY_PAT',
+  'ADO_FULL_ACCESS_PAT',
+  'ADO_GIT',
+  'E2E_RUNNER_SECRET',
+  'E2E_RUNNER_GIT_PAT',
+];
 
 export function stripHarnessSecrets(env = process.env) {
   const child = { ...env };

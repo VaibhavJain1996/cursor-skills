@@ -1,41 +1,77 @@
 import { deriveSlug } from './slug.mjs';
 import { storyPaths } from './run-state.mjs';
 import { sha256Text } from './plan-hash.mjs';
+import { extractOrgsFromStory, resolveStoryOrg } from './org-plan.mjs';
 
-const DEFAULT_ORG = 'Stratagen';
+const DEFAULT_ADO_ORG = 'Stratagen';
 const DEFAULT_PROJECT = 'FracPro-OPS';
 
-export function parseUatsFromStory(fields = {}) {
-  const blobs = [
+function storyText(fields = {}) {
+  return [
     fields['Microsoft.VSTS.Common.AcceptanceCriteria'],
     fields['System.Description'],
     fields.acceptanceCriteria,
     fields.description,
   ]
     .filter(Boolean)
-    .map((value) => String(value).replace(/<[^>]+>/g, ' '));
-  const text = blobs.join('\n');
-  const found = [];
-  const re = /\[?UAT[-\s]?(\d+)\]?[:.\s-]*([^\n\[]+)/gi;
-  let match;
-  while ((match = re.exec(text))) {
-    found.push({ n: Number(match[1]), text: match[2].trim() });
-  }
-  if (found.length === 0 && text.trim()) {
-    const lines = text
-      .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    lines.forEach((line, index) => found.push({ n: index + 1, text: line }));
-  }
+    .map((value) => String(value).replace(/<[^>]+>/g, ' '))
+    .join('\n');
+}
+
+function uniqueSorted(items) {
   const unique = [];
   const seen = new Set();
-  for (const item of found) {
+  for (const item of items) {
     if (seen.has(item.n)) continue;
     seen.add(item.n);
     unique.push(item);
   }
   return unique.sort((a, b) => a.n - b.n);
+}
+
+function parseTaggedUats(text) {
+  const found = [];
+  const re = /\[UAT[-\s]?(\d+)\][:.\s-]*([^\n\[]+)/gi;
+  let match;
+  while ((match = re.exec(text))) {
+    found.push({ n: Number(match[1]), text: match[2].trim() });
+  }
+  return uniqueSorted(found);
+}
+
+function parseNumberedCriteria(text) {
+  const lines = String(text ?? '').split(/\n/);
+  const found = [];
+  let current = null;
+  const heading = /^(?:#{1,6}\s*)?(\d+)[.)]\s+(.+)$/;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const match = line.match(heading);
+    if (match) {
+      if (current) found.push(current);
+      current = { n: Number(match[1]), text: match[2].trim() };
+      continue;
+    }
+    if (current) current.text = `${current.text} ${line}`.trim();
+  }
+  if (current) found.push(current);
+  return uniqueSorted(found);
+}
+
+export function parseUatsFromStory(fields = {}) {
+  const text = storyText(fields);
+  const tagged = parseTaggedUats(text);
+  const numbered = parseNumberedCriteria(text);
+  if (numbered.length > tagged.length) return numbered;
+  if (tagged.length > 0) return tagged;
+  if (numbered.length > 0) return numbered;
+  if (!text.trim()) return [];
+  return text
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line, index) => ({ n: index + 1, text: line }));
 }
 
 export function buildStoryJson({ id, title, uats, designDoc, baseUrl, runId }) {
@@ -52,7 +88,8 @@ export function buildStoryJson({ id, title, uats, designDoc, baseUrl, runId }) {
     uats,
     designDoc: designDoc ?? null,
     baseUrl: baseUrl ?? 'https://ops-qa.fracpro.ai',
-    orgName: 'PlaywrightAutomation',
+    orgName: resolveStoryOrg(`${title}\n${(uats ?? []).map((item) => item.text ?? item).join('\n')}`),
+    orgs: extractOrgsFromStory(`${title}\n${(uats ?? []).map((item) => item.text ?? item).join('\n')}`),
     runId,
     paths: {
       ...paths,
@@ -67,11 +104,11 @@ export function buildStoryJson({ id, title, uats, designDoc, baseUrl, runId }) {
 export async function fetchAdoStory({
   storyId,
   pat,
-  org = DEFAULT_ORG,
+  org = DEFAULT_ADO_ORG,
   project = DEFAULT_PROJECT,
   fetchImpl = fetch,
 }) {
-  if (!pat) throw new Error('ADO_READONLY_PAT is required');
+  if (!pat) throw new Error('ADO_FULL_ACCESS_PAT is required (ADO_READONLY_PAT may override)');
   const url = `https://dev.azure.com/${org}/${project}/_apis/wit/workitems/${storyId}?$expand=all&api-version=7.1`;
   const auth = Buffer.from(`:${pat}`, 'utf8').toString('base64');
   const response = await fetchImpl(url, {
@@ -96,12 +133,12 @@ export async function createAdoPullRequest({
   targetBranch = 'playwright_exploration',
   title,
   description,
-  org = DEFAULT_ORG,
+  org = DEFAULT_ADO_ORG,
   project = DEFAULT_PROJECT,
   repo = 'frac-pro-ops',
   fetchImpl = fetch,
 }) {
-  if (!pat) throw new Error('E2E_RUNNER_GIT_PAT is required to create a PR');
+  if (!pat) throw new Error('ADO_GIT is required to create a PR');
   if (targetBranch !== 'playwright_exploration') {
     throw new Error('PR target must be playwright_exploration');
   }

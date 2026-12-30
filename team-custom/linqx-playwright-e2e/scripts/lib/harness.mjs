@@ -14,6 +14,7 @@ import { evaluatePush, PR_TARGET_BRANCH } from './push-gate.mjs';
 import { stagePromptS1, stagePromptS2, stagePromptS3, stagePromptS4 } from './stage-prompts.mjs';
 import { STAGE_BUDGET_MS } from './cursor-cli.mjs';
 import { maskSecrets } from './secrets.mjs';
+import { resolveAdoGitPat } from './ado-pat.mjs';
 import {
   acquireLock,
   currentHarnessIdentity,
@@ -431,7 +432,7 @@ export function createHarness(deps) {
       return state;
     }
     try {
-      git.pushStoryBranch(state.storyBranch, { pat: env.E2E_RUNNER_GIT_PAT });
+      git.pushStoryBranch(state.storyBranch, { pat: resolveAdoGitPat(env) });
     } catch (err) {
       return failRun(state, `push failed: ${maskSecrets(err.message, env)}`);
     }

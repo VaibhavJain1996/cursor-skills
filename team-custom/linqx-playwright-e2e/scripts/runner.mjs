@@ -12,6 +12,7 @@ import { checkRunnerSetup } from './lib/setup-checks.mjs';
 import { createGitOps } from './lib/git-ops.mjs';
 import { createHarness } from './lib/harness.mjs';
 import { fetchAdoStory, buildStoryJson, createAdoPullRequest } from './lib/ado-story.mjs';
+import { resolveAdoGitPat, resolveAdoReadPat } from './lib/ado-pat.mjs';
 import { runCursorCli } from './lib/cursor-cli.mjs';
 import { runApprovalCli } from './lib/approval-flow.mjs';
 import { runHealerCli } from './lib/healer-flow.mjs';
@@ -48,9 +49,9 @@ const harness = createHarness({
   env: process.env,
   git,
   ado: {
-    fetchStory: (storyId) => fetchAdoStory({ storyId, pat: process.env.ADO_READONLY_PAT }),
+    fetchStory: (storyId) => fetchAdoStory({ storyId, pat: resolveAdoReadPat(process.env) }),
     buildStory: buildStoryJson,
-    createPullRequest: (body) => createAdoPullRequest({ ...body, pat: process.env.E2E_RUNNER_GIT_PAT }),
+    createPullRequest: (body) => createAdoPullRequest({ ...body, pat: resolveAdoGitPat(process.env) }),
   },
   cli: { run: (opts) => runCursorCli(opts) },
   chat: {

@@ -1,7 +1,7 @@
 {
   "name": "linqx-playwright-e2e",
   "description": "LINQX Playwright E2E plugin: story intake, brainstorming adapter, Planner, review gate, Generator, Healer, deterministic scripts, E2E Runner harness, and ADO CI templates for frac-pro-ops",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": { "name": "Rishabh Suri" },
   "repository": "https://github.com/rishabhsuri1/cursor-skills/tree/main/team-custom/linqx-playwright-e2e",
   "license": "UNLICENSED",

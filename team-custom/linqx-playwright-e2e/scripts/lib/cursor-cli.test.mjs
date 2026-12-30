@@ -21,8 +21,10 @@ test('CLI child env strips vaulted secrets', async () => {
     env: {
       PATH: process.env.PATH,
       ADO_READONLY_PAT: 'ado',
+      ADO_FULL_ACCESS_PAT: 'full',
+      ADO_GIT: 'git',
       E2E_RUNNER_SECRET: 'hmac',
-      E2E_RUNNER_GIT_PAT: 'git',
+      E2E_RUNNER_GIT_PAT: 'legacy-git',
     },
     spawnImpl: (_cmd, _args, opts) => {
       assert.equal(childEnvHasHarnessSecrets(opts.env), false);

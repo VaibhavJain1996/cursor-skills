@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import { DEFAULT_ORG, storageStateFileName } from '../lib/org/slug';
 
 dotenv.config({ path: path.resolve(__dirname, '../.env'), quiet: true });
 
@@ -20,9 +21,13 @@ export function requireCredentials(): { username: string; password: string } {
   return { username: requireEnv('E2E_USERNAME'), password: requireEnv('E2E_PASSWORD') };
 }
 
+export function authFileForOrg(orgName: string): string {
+  return path.resolve(__dirname, '../.auth', storageStateFileName(orgName));
+}
+
 export const E2E_ENV = {
   baseUrl,
-  orgName: 'PlaywrightAutomation',
+  orgName: DEFAULT_ORG,
   isCI: !!process.env.CI,
   headless: process.env.CI ? true : process.env.E2E_HEADLESS === 'true',
   authFile: path.resolve(__dirname, '../.auth/user.json'),

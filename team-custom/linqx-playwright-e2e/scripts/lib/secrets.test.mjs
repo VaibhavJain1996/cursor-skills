@@ -6,8 +6,10 @@ test('child env strips the three vaulted secrets', () => {
   const env = {
     PATH: '/usr/bin',
     ADO_READONLY_PAT: 'ado-secret',
+    ADO_FULL_ACCESS_PAT: 'full-secret',
+    ADO_GIT: 'git-secret',
     E2E_RUNNER_SECRET: 'hmac-secret',
-    E2E_RUNNER_GIT_PAT: 'git-secret',
+    E2E_RUNNER_GIT_PAT: 'legacy-git-secret',
     E2E_BASE_URL: 'https://ops-qa.fracpro.ai',
   };
   const child = stripHarnessSecrets(env);

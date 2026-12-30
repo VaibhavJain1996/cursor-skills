@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — Org seed and e2e test users
+
+- Restored org handling after 6b75ced. Default org remains `PlaywrightAutomation`. The seed detects the current org from `GET /api/auth/auth/user`, switches the CarboAdmin super admin through Admin > Users when needed, logs out, and logs in again.
+- Optional dedicated org logins: `E2E_USERNAME_<ORG_SLUG>` / `E2E_PASSWORD_<ORG_SLUG>`.
+- Plans may create `e2e-auto-` users. Login works only after the super admin edits that user and sets a password. Passwords live in gitignored `.auth/e2e-users.json` mode 0600.
+- Numbered story sections (`1.`, numbered headings) parse as acceptance criteria. Work-item reads default to `ADO_FULL_ACCESS_PAT`; git uses `ADO_GIT`.
+
 ## 0.2.0 — M0–M4 implementation
 
 - Org selection removed: QA credentials are pre-mapped to PlaywrightAutomation (owner decision Dec 29, 2026). Auth waits for the app and saves storageState; fixtures provide the authenticated page only.

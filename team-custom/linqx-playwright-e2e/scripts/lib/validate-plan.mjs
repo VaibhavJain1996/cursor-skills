@@ -19,6 +19,9 @@ export function validatePlan(markdown, { slug } = {}) {
   const errors = [];
   const text = String(markdown ?? '');
   if (!/^### Test data\s*$/m.test(text)) errors.push('missing ### Test data in overview');
+  if (!/^### Test users\s*$/m.test(text)) errors.push('missing ### Test users in overview');
+  if (!/^### Orgs\s*$/m.test(text)) errors.push('missing ### Orgs in overview');
+  if (!/\*\*Org:\*\*/.test(text)) errors.push('missing **Org:** target org');
   if (!/Brainstorm coverage/i.test(text)) errors.push('missing Brainstorm coverage note in overview');
   if (!/\[UAT-\d+\]/.test(text)) errors.push('plan must contain at least one [UAT-n] tag');
 

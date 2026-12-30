@@ -13,6 +13,9 @@ Plan rules (spec Sec 4.2):
 
 - No YAML frontmatter.
 - Tag scenarios `[UAT-n]`.
+- Put `**Org:**` on the story and on each scenario. Default `PlaywrightAutomation`.
+- Fill `### Test users` with role, org, and purpose, or `None`.
+- Fill `### Orgs` with the orgs needed and the serial switch order, ending at `PlaywrightAutomation`.
 - `**File:** e2e/tests/<story-id>-<slug>/<scenario>.spec.ts`
 - `**Seed:** e2e/tests/seed*.spec.ts`
 - On the runner, use `state.json` / `story.json` slug. Do not invent another slug.

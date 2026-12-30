@@ -80,11 +80,11 @@ export function createGitOps({ cwd, env = process.env, execFile = execFileSync, 
         git(['push', '-u', 'origin', branch]);
         return;
       }
-      if (!pat) throw new Error('E2E_RUNNER_GIT_PAT is required to push');
+      if (!pat) throw new Error('ADO_GIT is required to push');
       const askPass = path.join(cwd, '.git', 'e2e-askpass.sh');
       fs.writeFileSync(
         askPass,
-        '#!/bin/sh\ncase "$1" in\n*Username*) echo pat ;;\n*) echo "$E2E_RUNNER_GIT_PAT" ;;\nesac\n',
+        '#!/bin/sh\ncase "$1" in\n*Username*) echo pat ;;\n*) echo "$ADO_GIT" ;;\nesac\n',
         { mode: 0o700 },
       );
       const result = spawn('git', ['push', '-u', 'origin', branch], {
@@ -92,7 +92,7 @@ export function createGitOps({ cwd, env = process.env, execFile = execFileSync, 
         encoding: 'utf8',
         env: {
           ...env,
-          E2E_RUNNER_GIT_PAT: pat,
+          ADO_GIT: pat,
           GIT_ASKPASS: askPass,
           GIT_TERMINAL_PROMPT: '0',
         },

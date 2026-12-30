@@ -4,6 +4,8 @@ import path from 'node:path';
 const SECRET_KEYS = new Set([
   'E2E_RUNNER_SECRET',
   'ADO_READONLY_PAT',
+  'ADO_FULL_ACCESS_PAT',
+  'ADO_GIT',
   'E2E_RUNNER_GIT_PAT',
   'hmac',
   'sidecarHmac',

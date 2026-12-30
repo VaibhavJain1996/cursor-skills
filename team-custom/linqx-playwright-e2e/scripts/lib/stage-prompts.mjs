@@ -16,7 +16,7 @@ export function stagePromptS2({ runId, storyId, slug, plannerInput, validationEr
   const retry = validationErrors ? `\nPrevious validation errors:\n${validationErrors}\n` : '';
   return withPreamble(`Stage S2 (Planner) for runId ${runId}, story ${storyId}, slug ${slug}.
 Invoke playwright-test-planner with the planner-input.md contents inline below.
-Cover every [UAT-n]. Put ### Test data and a Brainstorm coverage note in the overview.
+Cover every [UAT-n]. Put ### Test data, ### Test users, ### Orgs, **Org:**, and a Brainstorm coverage note in the overview. Default org is PlaywrightAutomation.
 Write e2e/specs/${storyId}-${slug}.md. No YAML frontmatter.
 **File:** e2e/tests/${storyId}-${slug}/<scenario>.spec.ts
 **Seed:** e2e/tests/seed*.spec.ts

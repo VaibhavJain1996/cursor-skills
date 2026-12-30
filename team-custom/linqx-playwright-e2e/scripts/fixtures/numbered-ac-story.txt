@@ -1,0 +1,69 @@
+Invoice and Field Ticket visibility
+
+1. Field Ticket list
+The operator can open the Field Ticket list from Operations.
+
+2. Field Ticket heading
+The Field Ticket heading is visible after the list loads.
+
+3. Empty Field Ticket list
+An empty Field Ticket list shows the empty-state message.
+
+4. Create in-progress ticket
+The + icon creates an in-progress Field Ticket.
+
+5. Ticket number
+A newly created ticket shows a ticket number.
+
+6. Well name
+The ticket form requires a well name.
+
+7. Stage number
+The ticket form requires a stage number.
+
+8. Save ticket
+Save stores the ticket and returns to the list.
+
+9. Invoice list
+The operator can open the invoice list.
+
+10. Invoice heading
+The invoice heading is visible.
+
+11. Invoice total
+The invoice total is shown for a completed ticket.
+
+12. Invoice date
+The invoice date uses the job timezone.
+
+13. Filter invoices
+The invoice list can be filtered by well.
+
+14. Clear invoice filter
+Clearing the filter restores the full invoice list.
+
+15. Open invoice detail
+Selecting a row opens invoice detail.
+
+16. Invoice line items
+Invoice detail lists line items.
+
+17. Invoice status
+Invoice detail shows the current status.
+
+18. Export invoice
+Export downloads the invoice PDF.
+
+19. Permission denied
+A user without invoice rights cannot open invoice detail.
+
+20. Session timeout
+An expired session returns the user to login.
+
+21. Org banner
+The current organization name is visible in the header.
+
+22. Logout
+Logout ends the session and returns to the B2C login page.
+
+Notes: UAT-1 and UAT-2 appear in an older comment and must not hide the 22 numbered criteria.

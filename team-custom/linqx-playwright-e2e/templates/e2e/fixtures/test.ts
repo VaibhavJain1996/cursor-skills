@@ -1,5 +1,9 @@
-import { test as base, expect, type Page, type Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { E2E_ENV } from '../config/env';
+import { test as orgTest } from './org';
+
+export { test } from './org';
+export type { OrgFixtures } from './org';
 
 // Optional per-flow helper when a scenario chooses to pick an unused row from a list
 export async function claimCleanRecord(
@@ -18,19 +22,5 @@ export async function claimCleanRecord(
   throw new Error(`No clean record matching predicate in ${E2E_ENV.orgName}`);
 }
 
-export const test = base.extend<{ authenticatedPage: Page }>({
-  authenticatedPage: async ({ context, page }, use) => {
-    const baseOrigin = new URL(E2E_ENV.baseUrl).origin;
-    await context.addInitScript(
-      ({ origin }) => {
-        if (window.location.origin === origin) {
-          // MSAL sessionStorage restore is origin-guarded; storageState omits IndexedDB.
-        }
-      },
-      { origin: baseOrigin },
-    );
-    await page.goto('/');
-    await use(page);
-  },
-});
 export { expect };
+export { orgTest };

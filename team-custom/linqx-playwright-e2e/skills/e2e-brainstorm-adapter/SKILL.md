@@ -18,7 +18,7 @@ The ADO story, `UAT-1..N`, and optional design doc are the complete brief.
 
 Read `brainstorm.md` plus story metadata and emit `e2e/.runs/<runId>/planner-input.md` with six required headings:
 
-1. `# Story Context` — ADO ID, title, `E2E_BASE_URL`, org `PlaywrightAutomation`, design doc link
+1. `# Story Context` — ADO ID, title, `E2E_BASE_URL`, target org (default `PlaywrightAutomation`), orgs needed, switch order, design doc link
 2. `## Acceptance Criteria` — numbered `[UAT-1]`..`[UAT-n]` verbatim
 3. `## Brainstormed Scenarios & Edge Cases`
 4. `## Additional Suggested Scenarios (no UAT mapping)`
