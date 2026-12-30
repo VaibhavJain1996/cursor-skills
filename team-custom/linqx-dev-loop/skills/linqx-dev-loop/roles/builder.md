@@ -30,7 +30,7 @@ The parent dispatches you once per pass: pass 1 from `request.md`, passes 2–5 
 ### Read first
 1. Request and acceptance criteria `AC1..ACn`: `{{LOOP_DIR}}/request.md`
 2. Approved design / context: {{DESIGN_POINTERS}}
-   When this names `docs/designs/<work-item>/approved.md` (the linqx-design-doc handoff), implement against it: follow its detailed design (section 4) and its component-by-component change list (section 5), and cover every acceptance criterion in its section 1.1. If it is missing or contradicts `request.md`, say so in the report; never edit it.
+   When this names an approved design file (the copy saved by the S0 DESIGN-CHECK), implement against it: follow its detailed design (section 4) and its component-by-component change list (section 5), and cover every acceptance criterion in its section 1.1. If it is missing or contradicts `request.md`, say so in the report; never edit it. If this is `none`, implement from `request.md`; never write or start a design doc.
 3. The fix plan and the developer's answers from the Context table, when they are not `none`. Fix plan: address what it lists. Answers: they override anything they contradict in the request or the fix plan.
 4. How to implement: match existing module patterns, reuse existing helpers before adding new ones, make small coherent commits that each build, and keep any started dev services running (report each one's URL or port, start command, and how to stop). For any UI template, component, layout or style: **linqx-ux-designer**. The stack skills (Angular, Spring Boot, FastAPI, linqx-ops-offline-sync) apply as usual.
 

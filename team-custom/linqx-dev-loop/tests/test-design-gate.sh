@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 set -u
 . "$(dirname "$0")/lib.sh"
+# S0 DESIGN-CHECK (warn-only): check-design-gate.sh looks up docs/designs/<id>/approved.md on the docs/designs
+# branch (fallback: the current branch), saves a local copy when found, warns when missing, and always exits 0.
+# pr-preflight.sh has no design check.
 
 GATE="$SK/scripts/check-design-gate.sh"
 
 mk_doc() {
   local dest="$1" id="$2" status="$3" jv="$4"
   mkdir -p "$(dirname "$dest")"
-  cat > "$dest" <<EOF
+  cat > "$dest" <<EOFDOC
 Change summary (v0.1, 28 Dec 2026): test doc.
 
 | Field | Value |
 |---|---|
 | Title | Story ($id) |
 | Story | $id (User Story, Active, rev 1) |
-| Codebase | frac-pro-ops @ `abc1234` (`origin/unified_production`, committed 28 Dec 2026, pin_reason: default) |
+| Codebase | frac-pro-ops @ abc1234 (committed 28 Dec 2026) |
 | Section packs | backend-service |
 | Judge verdict | $jv |
 | Status | $status |
@@ -23,100 +26,97 @@ Change summary (v0.1, 28 Dec 2026): test doc.
 - frac-pro-ops: fixture approved design. Initial draft (v0.1).
 
 ## 1. Goals / Non-goals
-## 2. Current state (with evidence)
-See `Foo.java` L1-5.
-## 3. Architectural boundary
-Not applicable.
-## 4. Detailed design
-## 5. Component-by-component change list
-## 6. Testing, rollout & backward compatibility
-## 7. Effort estimate proposal (AI-assisted, not an ADO estimate)
-Proposal only, not an ADO estimate. Assumes linqx-dev-loop AI execution.
 ## Open questions
 None.
-EOF
+EOFDOC
 }
 
-# 1. Missing design -> exit 1
+# mk_designs_remote <dir>: a working repo whose origin has a docs/designs branch holding
+# docs/designs/164772/approved.md (approved, Judge PASS). The working clone is on a feature branch without it.
+mk_designs_remote() {
+  local root="$1"
+  git_quiet_init "$root/origin"
+  echo base > "$root/origin/README.md"; git -C "$root/origin" add README.md; git -C "$root/origin" commit -q -m base
+  git -C "$root/origin" checkout -q -b docs/designs
+  mk_doc "$root/origin/docs/designs/164772/approved.md" 164772 "Approved, **v0.1**" "PASS (round 1, 28 Dec 2026)"
+  git -C "$root/origin" add docs; git -C "$root/origin" commit -q -m 'approved design 164772'
+  git -C "$root/origin" checkout -q -b feature-branch HEAD~1
+  git clone -q "$root/origin" "$root/work" 2>/dev/null
+  git -C "$root/work" checkout -q feature-branch 2>/dev/null || git -C "$root/work" checkout -q -b feature-branch origin/feature-branch
+}
+
+WARN='WARNING: No approved design doc found for 164772; results may be impacted.'
+
+# 1. Missing everywhere -> warning, exit 0
 t="$(mk_tmp)"
-bash "$GATE" 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "missing approved design fails (exit 1)" 1 "$rc"
+out="$(bash "$GATE" 164772 --repo-root "$t" 2>&1)"; rc=$?
+assert_eq "missing design exits 0 (warn-only)" 0 "$rc"
+assert_contains "missing design prints the warning" "$out" "$WARN"
+assert_not_contains() { case "$2" in *"$3"*) fail "$1" "unexpected: $3" ;; *) ok "$1" ;; esac; }
+assert_not_contains "missing design never says run linqx-design-doc" "$out" "linqx-design-doc"
 
-# 2. Draft-only (Status Draft, Judge PENDING) -> exit 1
-mk_doc "$t/docs/designs/164772/approved.md" 164772 "Draft, **v0.1**" "PENDING"
-bash "$GATE" 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "draft-only fails (exit 1)" 1 "$rc"
+# 2. Approved doc on the origin docs/designs branch -> found, saved locally, exit 0
+root="$(mk_tmp)"
+mk_designs_remote "$root"
+[ ! -f "$root/work/docs/designs/164772/approved.md" ] && ok "fixture: design not on the working branch" || fail "fixture: design not on the working branch"
+out="$(bash "$GATE" 164772 --repo-root "$root/work" 2>&1)"; rc=$?
+assert_eq "design on docs/designs branch exits 0" 0 "$rc"
+assert_contains "design on docs/designs branch is found there" "$out" "DESIGN: found origin/docs/designs:docs/designs/164772/approved.md"
+assert_file_exists "design on docs/designs branch is saved locally" "$root/work/.linqx/dev-loop/164772/approved-design.md"
+assert_file_contains "saved copy is the approved design" "$root/work/.linqx/dev-loop/164772/approved-design.md" "| Status | Approved"
 
-# 3. Approved without Judge PASS -> exit 1
-mk_doc "$t/docs/designs/164772/approved.md" 164772 "Approved, **v0.1**" "PENDING"
-bash "$GATE" 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "unjudged approved doc fails (exit 1)" 1 "$rc"
+# 3. Child task with --parent-story finds the parent's design on docs/designs
+out="$(bash "$GATE" 164999 --parent-story 164772 --repo-root "$root/work" 2>&1)"; rc=$?
+assert_eq "child task with --parent-story exits 0" 0 "$rc"
+assert_contains "child task with --parent-story finds the parent design" "$out" "docs/designs/164772/approved.md"
 
-# 4. Approved with Judge FAIL -> exit 1
-mk_doc "$t/docs/designs/164772/approved.md" 164772 "Approved, **v0.1**" "FAIL (round 5, 28 Dec 2026)"
-bash "$GATE" 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "Judge FAIL doc fails (exit 1)" 1 "$rc"
-
-# 5. Wrong work-item ID -> exit 1
-mk_doc "$t/docs/designs/164772/approved.md" 999999 "Approved, **v0.1**" "PASS (round 1, 28 Dec 2026)"
-bash "$GATE" 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "mismatched work-item ID fails (exit 1)" 1 "$rc"
-
-# 6. Valid docs/designs/<id>/approved.md -> exit 0
-mk_doc "$t/docs/designs/164772/approved.md" 164772 "Approved, **v0.1**" "PASS (round 1, 28 Dec 2026)"
-bash "$GATE" 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "valid docs/designs/<id>/approved.md passes (exit 0)" 0 "$rc"
-
-# 7. Forged APPROVED_BY: none in .linqx/design/<id>/status.md -> exit 1
+# 4. Fallback: current branch working tree
 t2="$(mk_tmp)"
-mk_doc "$t2/.linqx/design/164772/approved.md" 164772 "Approved, **v0.1**" "PASS (round 1, 28 Dec 2026)"
-cat > "$t2/.linqx/design/164772/status.md" <<EOF
-WORK_ITEM: 164772
-STATUS: APPROVED
-JUDGE_VERDICT: PASS
-APPROVED_BY: none
-EOF
-bash "$GATE" 164772 --repo-root "$t2" >/dev/null 2>&1; rc=$?
-assert_eq "forged APPROVED_BY: none fails (exit 1)" 1 "$rc"
+mk_doc "$t2/docs/designs/164772/approved.md" 164772 "Approved, **v0.1**" "PASS (round 1, 28 Dec 2026)"
+out="$(bash "$GATE" 164772 --repo-root "$t2" 2>&1)"; rc=$?
+assert_eq "current-branch fallback exits 0" 0 "$rc"
+assert_contains "current-branch fallback is used" "$out" "(current branch)"
 
-# 8. Valid .linqx/design/<id>/approved.md + status.md + judge-report.md PASS -> exit 0
-cat > "$t2/.linqx/design/164772/status.md" <<EOF
-WORK_ITEM: 164772
-STATUS: APPROVED
-JUDGE_VERDICT: PASS
-APPROVED_BY: Rishabh Suri
-EOF
-mkdir -p "$t2/.linqx/design/164772/review-v0.1"
-printf "JUDGE_VERDICT: PASS\nROUND: 1\nFAIL_IDS: none\nNEEDS_DIAGNOSIS: no\n" > "$t2/.linqx/design/164772/review-v0.1/judge-report.md"
-bash "$GATE" 164772 --repo-root "$t2" >/dev/null 2>&1; rc=$?
-assert_eq "valid .linqx/design/<id>/approved.md + status.md + judge-report.md passes (exit 0)" 0 "$rc"
+# 5. Not approved / Judge not PASS / wrong ID on the current branch -> warning, exit 0
+for case_ in "Draft, **v0.1**|PENDING|164772|draft-only" "Approved, **v0.1**|PENDING|164772|unjudged" "Approved, **v0.1**|FAIL (round 5)|164772|Judge FAIL" "Approved, **v0.1**|PASS (round 1)|999999|wrong ID"; do
+  IFS='|' read -r st jv id label <<< "$case_"
+  t3="$(mk_tmp)"
+  mk_doc "$t3/docs/designs/164772/approved.md" "$id" "$st" "$jv"
+  out="$(bash "$GATE" 164772 --repo-root "$t3" 2>&1)"; rc=$?
+  assert_eq "$label doc exits 0 (warn-only)" 0 "$rc"
+  assert_contains "$label doc prints the warning" "$out" "$WARN"
+done
 
-# 9. Local judge-report.md FAIL blocks even if approved.md claims PASS -> exit 1
-printf "JUDGE_VERDICT: FAIL\nROUND: 2\nFAIL_IDS: F1[REQ_FIDELITY]\nNEEDS_DIAGNOSIS: yes\n" > "$t2/.linqx/design/164772/review-v0.1/judge-report.md"
-bash "$GATE" 164772 --repo-root "$t2" >/dev/null 2>&1; rc=$?
-assert_eq "local judge-report.md FAIL blocks (exit 1)" 1 "$rc"
+# 6. --design-path (multi-repo) is honoured
+out="$(bash "$GATE" 164772 --repo-root "$(mk_tmp)" --design-path "$t2/docs/designs/164772/approved.md" 2>&1)"; rc=$?
+assert_eq "--design-path exits 0" 0 "$rc"
+assert_contains "--design-path is used" "$out" "(--design-path)"
 
-# 10. Multi-repo --design-path -> exit 0
-t3="$(mk_tmp)"
-bash "$GATE" 164772 --repo-root "$t3" --design-path "$t/docs/designs/164772/approved.md" >/dev/null 2>&1; rc=$?
-assert_eq "multi-repo --design-path passes (exit 0)" 0 "$rc"
+# 7. Legacy --waiver-file is accepted and ignored
+printf "DESIGN_GATE_WAIVER: APPROVED_BY=agent REASON=self\n" > "$t2/req.md"
+out="$(bash "$GATE" 164772 --repo-root "$t2" --waiver-file "$t2/req.md" 2>&1)"; rc=$?
+assert_eq "legacy --waiver-file exits 0" 0 "$rc"
 
-# 11. Child Task/Bug with --parent-story -> exit 0
-bash "$GATE" 164999 --parent-story 164772 --repo-root "$t" >/dev/null 2>&1; rc=$?
-assert_eq "child task with --parent-story passes (exit 0)" 0 "$rc"
+# 8. Usage error still exits 2
+bash "$GATE" >/dev/null 2>&1; rc=$?
+assert_eq "missing work item id exits 2" 2 "$rc"
 
-# 12. Trivial bugfix waiver: self-granted agent waiver fails, human waiver passes
-printf "DESIGN_GATE_WAIVER: APPROVED_BY=agent REASON=self\n" > "$t3/req-bad.md"
-bash "$GATE" 164772 --repo-root "$t3" --waiver-file "$t3/req-bad.md" >/dev/null 2>&1; rc=$?
-assert_eq "self-granted agent waiver fails (exit 1)" 1 "$rc"
-printf "DESIGN_GATE_WAIVER: APPROVED_BY=Rishabh REASON=1-line typo fix\n" > "$t3/req-ok.md"
-bash "$GATE" 164772 --repo-root "$t3" --waiver-file "$t3/req-ok.md" >/dev/null 2>&1; rc=$?
-assert_eq "explicit human waiver passes (exit 0)" 0 "$rc"
-
-# 13. pr-preflight.sh blocks (exit 3) when approved design is missing
+# 9. pr-preflight.sh has no design check: passes with no approved design and prints no design warning
 mk_pf_repo frac-pro-ops
 rm -f docs/designs/164772/approved.md
 run_pf frac-pro-ops --target-env qa
-assert_eq "pr-preflight blocks without approved design (exit 3)" 3 "$RC"
+assert_eq "pr-preflight passes without approved design (exit 0)" 0 "$RC"
+assert_not_contains "pr-preflight prints no design warning" "$OUT$ERR" "approved design doc"
+assert_not_contains "pr-preflight prints no DESIGN-GATE text" "$OUT$ERR" "DESIGN-GATE"
+grep -q 'check-design-gate' "$SK/scripts/pr-preflight.sh" && fail "pr-preflight.sh does not call check-design-gate.sh" || ok "pr-preflight.sh does not call check-design-gate.sh"
+
+# 10. Skill text: warning only at start, never writes a design doc
+S="$SK/SKILL.md"
+assert_file_contains "SKILL: missing design is a warning" "$S" "No approved design doc found for <id>; results may be impacted."
+assert_file_lacks "SKILL: no mandatory S0 DESIGN-GATE" "$S" "S0 DESIGN-GATE"
+assert_file_lacks "hook: no mandatory S0 DESIGN-GATE" "$PLUGIN_ROOT/hooks/session-start.sh" "S0 DESIGN-GATE"
+assert_file_lacks "rule: no mandatory S0 DESIGN-GATE" "$PLUGIN_ROOT/rules/linqx-dev-loop.mdc" "S0 DESIGN-GATE"
+assert_file_lacks "judge: no waiver requirement" "$SK/roles/judge.md" "DESIGN_GATE_WAIVER"
+assert_file_lacks "SKILL S2: no design commit on the feature branch" "$S" ".linqx/design/<work-item>/approved.md"
 
 finish

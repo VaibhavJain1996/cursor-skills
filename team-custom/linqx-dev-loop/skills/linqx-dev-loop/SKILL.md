@@ -4,7 +4,7 @@ description: "Use when a developer asks to build, implement or fix a LINQX work 
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.2.0
+  version: 0.3.0
 ---
 
 # LINQX dev loop (parent)
@@ -13,7 +13,7 @@ You are the **parent agent**. You run a fixed state machine, hand work to sub-ag
 
 Related skills (named, not linked):
 - **linqx-branching-strategy** (plugin of the same name): the single source of truth for branches: base branch, naming and cutting (sections 0–1), promotion, conflicts and PRs (2–6), remaining questions (7), chat-ai note.
-- **Mandatory gate (`S0 DESIGN-GATE`):** Approved, Judge-verified design from **linqx-design-doc** ([references/design-gate.md](references/design-gate.md)) before `S1 REQUEST` / `S2 BRANCH` and `pr-preflight.sh`.
+- **Design input (`S0 DESIGN-CHECK`):** look up the approved design on the `docs/designs` branch; if missing, warn and continue ([references/design-gate.md](references/design-gate.md)). Never write, start or request a design doc, and never invoke linqx-design-doc.
 
 ## When to use
 
@@ -62,9 +62,9 @@ Fill each brief placeholder with bare values (never tokens/PATs); scripts are al
 The progress file ([references/progress-file.md](references/progress-file.md)) holds a header, `STATE:` lines (append one whenever the state changes; the last is current) and one `PASS N:` line per finished pass. There are no per-state marker lines.
 
 **Setup (once).** The progress file exists from the first step, so every human wait can be saved and resumed.
-0. `S0 DESIGN-GATE` (mandatory): run `bash <scripts>/check-design-gate.sh <work-item>` (with `--design-path`, `--parent-story`, or `--waiver-file` as needed; protocol in [references/design-gate.md](references/design-gate.md)). If it exits non-zero, **stop** before `S1 REQUEST` / `S2 BRANCH` and direct the developer to run **linqx-design-doc** (or grant an explicit human trivial-bugfix waiver).
+0. `S0 DESIGN-CHECK` (warning only): run `bash <scripts>/check-design-gate.sh <work-item>` (add `--parent-story` for a child Task/Bug, `--design-path` if the developer gave one; [references/design-gate.md](references/design-gate.md)). Found: use the saved copy as design input. Missing: tell the developer "No approved design doc found for <id>; results may be impacted." and **continue**. Never stop, write or start a design doc, or invoke linqx-design-doc. This warning appears only here, never in `pr-preflight.sh`.
 1. `S1 REQUEST`: create `LOOP_DIR`, `request.md` (work item ID, the raw request, `Criteria: pending`), the progress header (`WORK_ITEM`, `REPO`, `BRANCH`, `BASE_BRANCH` and `BASE` = `pending`, `STARTED`) and `STATE: RUNNING | pass: 0`, and add `.linqx/` to `.git/info/exclude` if `git check-ignore .linqx` says it isn't ignored (add a `.gitignore` line only if a `.linqx` file ever gets staged). Then fill `request.md`: title, acceptance criteria `AC1..ACn`, target environment (`qa`, `uat` or `preprod`). The criteria come from the work item text or the developer's request, nothing else. If either isn't detailed enough to judge against, write the questions under "Open questions" and `W1 WAIT` with role `criteria`; the loop starts only once there's a testable criterion.
-2. `S2 BRANCH`: branch base selection, naming, fetching and cutting follow **linqx-branching-strategy** sections 0–1. Ask which source branch to cut from with the 0.6a card: Cursor's interactive question card (`AskQuestion`; numbered plain-text fallback if unavailable), never cutting silently. Card options per 0.6a (frac-pro-ops clickable `unified_production`; chat-ai clickable `xena-qa` and `xena-uat`; free-text custom branch). Record the options in `branch-proposal.md`; `W1 WAIT` with role `branch` only for this card, never a branch-name confirmation. Once the developer picks the base, cut the feature branch directly (never push here), commit `.linqx/design/<work-item>/approved.md` to `docs/designs/<work-item>/approved.md` if not yet committed, then set `BRANCH` and `BASE_BRANCH` to the exact chosen values. Skip only if already on this work item's branch, tree clean.
+2. `S2 BRANCH`: branch base selection, naming, fetching and cutting follow **linqx-branching-strategy** sections 0–1, including its source-branch card and when to ask. Record the options shown in `branch-proposal.md`; `W1 WAIT` with role `branch` only while waiting for the developer's source-branch choice, never for a branch-name confirmation. Once the base is chosen, cut the feature branch (never push here), then set `BRANCH` and `BASE_BRANCH` to the exact chosen values. Skip only if already on this work item's branch, tree clean.
 3. `S3 BASE`: `BASE = git rev-parse HEAD`. Set once in the header, never changed. Every diff is `BASE..HEAD`, never `HEAD~1` and never the base branch tip.
 4. `S4 HEADER`: check that nothing in the header is still `pending`.
 

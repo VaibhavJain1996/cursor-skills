@@ -3,7 +3,7 @@ set -u
 . "$(dirname "$0")/lib.sh"
 # Source-branch card (linqx-branching-strategy 0.6a and linqx-dev-loop S2 BRANCH):
 # a. both skills ask for the source/base branch with Cursor's interactive question card (AskQuestion, plain-text fallback)
-#    with a clickable default (frac-pro-ops: unified_production; chat-ai: xena-qa and xena-uat) plus a free-text custom branch input,
+#    with clickable options (frac-pro-ops: unified_production; chat-ai: xena-qa and xena-uat), none preselected or labelled default, plus a free-text custom branch input,
 #    and no longer forbid cutting from a branch the developer chose;
 # b. the click-default and type-custom-branch paths work through the loop's branch cut, progress file (check-progress.sh) and pr-preflight.sh.
 BS="$PLUGIN_ROOT/../linqx-branching-strategy/skills/linqx-branching-strategy/SKILL.md"
@@ -11,7 +11,7 @@ DL="$SK/SKILL.md"
 
 # ---- a. skill text ----
 assert_file_exists "linqx-branching-strategy SKILL.md exists" "$BS"
-for f in "$BS" "$DL"; do
+for f in "$BS"; do
   n="$(basename "$(dirname "$f")")"
   assert_file_contains "$n: uses the AskQuestion card" "$f" 'AskQuestion'
   assert_file_contains "$n: mentions the interactive question card" "$f" 'interactive question card'
@@ -20,9 +20,24 @@ for f in "$BS" "$DL"; do
   assert_file_contains "$n: free-text custom branch input" "$f" 'free-text custom branch'
   assert_file_contains "$n: chat-ai clickable xena-qa" "$f" 'xena-qa'
   assert_file_contains "$n: chat-ai clickable xena-uat" "$f" 'xena-uat'
+done
+for f in "$BS" "$DL"; do
+  n="$(basename "$(dirname "$f")")"
   assert_file_lacks "$n: no 'xena-ut' misspelling" "$f" 'xena-ut`'
   assert_file_lacks "$n: no hard ban on cutting from release_*/unified_*" "$f" 'Never cut from a `release_*`'
 done
+# linqx-dev-loop defers branching to linqx-branching-strategy and doesn't copy its card details.
+assert_file_contains "linqx-dev-loop: defers branching to linqx-branching-strategy" "$DL" 'linqx-branching-strategy'
+for copied in 'AskQuestion' 'unified_production' 'xena-qa' 'xena-uat' 'free-text custom branch'; do
+  assert_file_lacks "linqx-dev-loop: no copied branching-card detail ($copied)" "$DL" "$copied"
+done
+assert_file_lacks "linqx-dev-loop progress example: no unified_production base" "$SK/references/progress-file.md" 'BASE_BRANCH: unified_production'
+# branching-strategy 1.6.0: no recommended/default source branch; always ask when none is named.
+assert_file_lacks "branching-strategy: no 'recommended default' option" "$BS" 'recommended default'
+assert_file_lacks "branching-strategy: no '(clickable, default)' option" "$BS" '(clickable, default)'
+assert_file_lacks "branching-strategy: no 'the default base is' wording" "$BS" 'the default base is'
+assert_file_contains "branching-strategy 0.6a: always ask when no source branch is named" "$BS" "If the developer hasn't named the source/base branch, always ask"
+assert_file_contains "branching-strategy 0.6a: no preselection" "$BS" 'never preselect an option'
 bs_card="$(grep -F 'frac-pro-ops card:' "$BS")"
 assert_contains "branching-strategy: frac-pro-ops card offers unified_production" "$bs_card" 'unified_production'
 assert_contains "branching-strategy: frac-pro-ops card offers free-text custom branch" "$bs_card" 'free-text custom branch'
@@ -33,14 +48,14 @@ assert_contains "branching-strategy: chat-ai card offers free-text custom branch
 assert_file_contains "branching-strategy: card in section 0 (start development)" "$BS" '0.6a. **Ask for the source/base branch with a card'
 s12="$(grep '^1\.2\.' "$BS")"
 assert_contains "branching-strategy 1.2: asks with the card" "$s12" 'card in 0.6a'
-assert_contains "branching-strategy 1.2: developer-chosen custom branch allowed" "$s12" 'custom branch the developer explicitly picks'
+assert_contains "branching-strategy 1.2: any branch the developer names or picks is allowed" "$s12" 'Any branch the developer names, picks on the card or types in is allowed'
 chat="$(sed -n '/^## chat-ai/,$p' "$BS")"
 assert_contains "branching-strategy chat-ai section: card" "$chat" 'card in 0.6a'
 assert_contains "branching-strategy chat-ai section: xena-uat" "$chat" 'xena-uat'
 assert_file_contains "branching-strategy: guardrail kept (no direct unified_* commits)" "$BS" 'never commit or push directly to any `unified_*` branch'
 assert_file_contains "branching-strategy: guardrail kept (no force-push)" "$BS" 'never force-push'
-assert_file_contains "branching-strategy 1.4.0 in frontmatter" "$BS" 'version: 1.4.0'
-assert_file_contains "branching-strategy plugin.json 1.4.0" "$PLUGIN_ROOT/../linqx-branching-strategy/.cursor-plugin/plugin.json" '"version": "1.4.0"'
+assert_file_contains "branching-strategy 1.6.0 in frontmatter" "$BS" 'version: 1.6.0'
+assert_file_contains "branching-strategy plugin.json 1.6.0" "$PLUGIN_ROOT/../linqx-branching-strategy/.cursor-plugin/plugin.json" '"version": "1.6.0"'
 # ---- a2. branching-strategy 1.4.0: four mandatory confirmations removed, kept prompts and guardrails stay ----
 assert_file_lacks "BS 1.4.0: no guardrail 'only after the user confirms'" "$BS" 'only after the user confirms'
 assert_file_lacks "BS 1.4.0: 1.4 no longer confirms base and name before creating" "$BS" 'Confirm the chosen base and the name'
@@ -66,19 +81,13 @@ assert_contains "BS 1.4.0: guardrail kept (no ADO service hook changes)" "$guard
 assert_file_contains "BS 1.4.0: 6.4 keeps no approve/complete/merge of PRs into unified_*" "$BS" "Don't approve, complete or merge PRs into \`unified_*\` yourself."
 
 s2="$(grep -F 'S2 BRANCH`:' "$DL")"
-assert_contains "dev-loop S2: AskQuestion card" "$s2" 'AskQuestion'
-assert_contains "dev-loop S2: never cut silently" "$s2" 'never cutting silently'
-assert_contains "dev-loop S2: unified_production" "$s2" 'unified_production'
-assert_contains "dev-loop S2: xena-qa" "$s2" 'xena-qa'
-assert_contains "dev-loop S2: xena-uat" "$s2" 'xena-uat'
-assert_contains "dev-loop S2: free-text custom branch" "$s2" 'free-text custom branch'
 assert_contains "dev-loop S2: keeps branch-proposal.md" "$s2" 'branch-proposal.md'
 assert_contains "dev-loop S2: keeps W1 WAIT role branch" "$s2" 'role `branch`'
 assert_contains "dev-loop S2: sets BRANCH and BASE_BRANCH to chosen values" "$s2" 'set `BRANCH` and `BASE_BRANCH` to the exact chosen values'
 # ---- a3. linqx-dev-loop delegates branching to linqx-branching-strategy 1.4.0 (single source of truth) ----
 assert_contains "dev-loop S2: delegates to linqx-branching-strategy sections 0-1" "$s2" 'follow **linqx-branching-strategy** sections 0–1'
-assert_contains "dev-loop S2: waits only for the 0.6a card" "$s2" 'only for this card'
-assert_contains "dev-loop S2: never a separate branch-name confirmation" "$s2" 'never a branch-name confirmation'
+assert_contains "dev-loop S2: waits for the source-branch choice" "$s2" "waiting for the developer's source-branch choice"
+assert_contains "dev-loop S2: never a separate branch-name confirmation" "$s2" 'never for a branch-name confirmation'
 assert_not_contains() { case "$2" in *"$3"*) fail "$1" "unexpected: $3" ;; *) ok "$1" ;; esac; }
 assert_not_contains "dev-loop S2: old branch-name confirmation gone" "$s2" 'Confirm the feature-branch name'
 p5="$(grep -F 'P5 PROMOTE / PR`:' "$DL")"

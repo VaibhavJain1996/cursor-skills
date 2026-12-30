@@ -128,7 +128,7 @@ A frac-pro-ops loop: pass 1 fails, the Diagnoser needs a human answer, pass 2 pa
 WORK_ITEM: 164772
 REPO: frac-pro-ops
 BRANCH: 164772-fix-chemical-sync-conflict
-BASE_BRANCH: unified_production
+BASE_BRANCH: <source-branch>
 BASE: 3f9c2a1e0b7d4c6a8e5f1029384756abcdef0123
 STARTED: 2026-12-11T15:40+05:30
 

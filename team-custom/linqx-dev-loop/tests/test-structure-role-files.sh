@@ -28,13 +28,13 @@ assert_file_contains "judge checks design compliance against docs/designs/<work-
 assert_file_lacks "judge no longer checks the architecture graph (moved to Post-Loop Gate B)" "$SK/roles/judge.md" 'graph/'
 assert_file_lacks "judge report has no Architecture graph section" "$SK/roles/judge.md" '## Architecture graph'
 assert_file_contains "judge checks functionality, ACs and approved design only" "$SK/roles/judge.md" 'Not yours: code review and the architecture graph'
-assert_file_contains "builder implements against docs/designs/<work-item>/approved.md" "$SK/roles/builder.md" 'docs/designs/<work-item>/approved.md'
+assert_file_contains "builder implements against the approved design saved by S0" "$SK/roles/builder.md" 'approved design file (the copy saved by the S0 DESIGN-CHECK)'
 assert_file_contains "builder updates graph directly (post-loop)" "$SK/roles/builder.md" 'graph/<module>.yaml'
 assert_file_contains "builder does not update graph during inner coding passes" "$SK/roles/builder.md" 'Do **not** update `graph/` during the inner Dev Loop passes'
 assert_file_contains "builder post-loop: fixes Code Review findings" "$SK/roles/builder.md" 'Post-loop: Code Review fixes'
 assert_file_contains "builder post-loop: architecture graph once" "$SK/roles/builder.md" 'Post-loop: architecture graph (P4C, once)'
 assert_file_contains "builder post-loop: same Builder resumed" "$SK/roles/builder.md" 'same Builder** from the inner Dev Loop, resumed'
 assert_file_lacks "builder has no graph-patch.md gate" "$SK/roles/builder.md" 'graph-patch.md'
-assert_file_contains "DESIGN_POINTERS row names docs/designs/<work-item>/approved.md" "$SK/references/placeholders.md" '| `{{DESIGN_POINTERS}}` | `docs/designs/<work-item>/approved.md` if present' 
+assert_file_contains "DESIGN_POINTERS row names the saved approved design" "$SK/references/placeholders.md" '| `{{DESIGN_POINTERS}}` | the approved design saved by the S0 DESIGN-CHECK' 
 if [ -d "$SK/templates" ]; then fail "old templates/ folder is gone"; else ok "old templates/ folder is gone"; fi
 finish

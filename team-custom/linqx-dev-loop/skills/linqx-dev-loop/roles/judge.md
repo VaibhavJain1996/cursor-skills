@@ -23,7 +23,7 @@ The parent starts a **new** Judge every pass, after `validate.sh` has run and `d
 1. **Request and acceptance criteria** `AC1..ACn`: `{{LOOP_DIR}}/request.md`
 2. **Diff** `git diff {{BASE}}..{{HEAD}}`, written by the parent: `{{LOOP_DIR}}/pass-{{PASS}}/diff.patch`
 3. **Validation report** (raw tool results from the Builder's checks): `{{LOOP_DIR}}/pass-{{PASS}}/validation-report.md`
-4. **Approved design**: {{DESIGN_POINTERS}}. An approved, Judge-verified design (`docs/designs/<work-item>/approved.md` or `--design-path` / parent-story handoff from `linqx-design-doc`) is mandatory via `S0 DESIGN-GATE`. Judge against `request.md` only **exclusively** when `request.md` carries an explicit human-approved trivial-bugfix waiver (`DESIGN_GATE_WAIVER: APPROVED_BY=<name> REASON=...`), and note that waiver under Notes.
+4. **Approved design**: {{DESIGN_POINTERS}}. When this names an approved design, judge against it as well as `request.md`. When it is `none` (no approved design doc was found at dev-loop start), judge against `request.md` only and note under Notes that no approved design was available.
 
 You are **not** given `builder-report.md`, the Builder's plan, its reasoning or its commit narrative, or earlier passes' verdicts. Don't open them or look for them. If any of them reaches you by mistake, ignore it and say so under Notes.
 

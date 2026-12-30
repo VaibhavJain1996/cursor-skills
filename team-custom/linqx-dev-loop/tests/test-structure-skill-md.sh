@@ -14,7 +14,7 @@ assert_file_contains "keeps license" "$S" "license: UNLICENSED"
 assert_file_contains "keeps metadata" "$S" "metadata:"
 assert_contains "rule description starts with Use when" "$(grep '^description:' "$PLUGIN_ROOT/rules/linqx-dev-loop.mdc")" 'description: "Use when'
 for h in "## When to use" "## Red Flags" "## State machine" "## Roles" "## Resuming after context loss" "## Parent rules"; do assert_file_contains "has section: $h" "$S" "$h"; done
-assert_file_contains "allows choosing a source branch (free-text custom branch on the card)" "$S" "free-text custom branch"
+assert_file_contains "S2 defers the source-branch choice to linqx-branching-strategy" "$S" "including its source-branch card and when to ask"
 assert_file_lacks "no separate promotion approval pause" "$S" "promotion-confirm"
 assert_file_lacks "no separate PR approval pause" "$S" "pr-confirm"
 assert_contains "S2 delegates to linqx-branching-strategy" "$(grep -F 'S2 BRANCH`:' "$S")" "follow **linqx-branching-strategy** sections 0–1"
