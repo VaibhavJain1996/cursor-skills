@@ -1,15 +1,15 @@
 ---
 name: linqx-design-doc
-description: "Use when a technical design document is requested for a work item, user story, feature or change (e.g. 'write a design doc for US 171447', 'design this story', 'technical design for AB#...'), or before linqx-dev-loop when no approved, Judge-verified design exists yet. Not for ADRs (linqx-adr) or architecture diagrams alone (c4-architecture)."
+description: "Use whenever a developer asks for a design document for a work item, user story, feature or change, in any wording, e.g. 'write a design doc for US 171447', 'create/draft a design doc', 'technical design for AB#...', 'TDD for US 123', 'design for this story', 'design this story', 'solution design'. The developer doesn't need to name this skill. Runs only when a design is explicitly asked for: never start it on its own from linqx-dev-loop, and never because a design doc is missing. Not for ADRs (linqx-adr) or architecture diagrams alone (c4-architecture)."
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.2.1
+  version: 0.2.2
 ---
 
-# LINQX Technical Design Document (v0.2.1)
+# LINQX Technical Design Document (v0.2.2)
 
-You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pinned, line-cited, **Judge-verified** technical design document in the stable core template plus relevant section packs, and hand it off to `linqx-dev-loop` `S0 DESIGN-GATE` after explicit human sign-off.
+You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pinned, line-cited, **Judge-verified** technical design document in the stable core template plus relevant section packs, and record it as `approved.md` after explicit human sign-off. Run this skill only when a developer explicitly asks for a design doc; never start it from `linqx-dev-loop` or because a design doc is missing.
 
 ## Strict ownership & separation of roles
 - **Parent owns Steps 1, 2, 4a, and 7.** Sub-agents never chat with the developer, never re-fetch mutable ADO state, and never approve or promote a design.
@@ -43,7 +43,7 @@ You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pin
 5. **Binary attachment rule:** Attempt text extraction where possible (PDF/DOCX/text). For any binary attachment (screenshot, video, unreadable PDF/PPTX) that cannot be read, log its filename, date, and potential impact under `UNREAD_ATTACHMENTS:` in `notes.md`, and raise an Open question when it may contain ACs, mockups, or UAT evidence.
 
 ### Step 2 — Branch & Commit Pin + Read-Only Graph Lookup (Parent)
-1. **Default branch pin:** Follow **linqx-branching-strategy** for LINQX repos (e.g. `origin/unified_production` for `frac-pro-ops`; `origin/xena-qa` or `origin/xena-uat` for `chat-ai`), or the repo's default base branch for non-LINQX repos. Record `pin_reason: default`.
+1. **Branch pin:** For which branch to pin, follow **linqx-branching-strategy** (LINQX repos) or the branch the developer names. Record the pinned branch and `pin_reason` in `request.md`.
 2. **UAT/QA branch-pin rule:** When the work item or comments show the feature is already deployed to UAT/QA and absent from `unified_production`, pin the UAT/QA branch (`origin/unified_uat` or `origin/unified_qa`), record `pin_reason: uat-deployed` in `request.md`, `status.md`, and `notes.md`, and add an Open question asking the developer to confirm the pin.
 3. Record exact `<repo> @ <sha> (<branch>, committed <date>, pin_reason: ...)` for every target repo. Run `git fetch` read-only if needed; never check out or switch branches.
 4. **Read-only architecture graph lookup:** If `graph/` exists in any pinned repo, inspect `graph/_modules.yaml` and relevant `graph/<module>.yaml` files to map touched modules and cross-repo edges. Record any mismatch between `graph/` and live pinned code under `GRAPH_DRIFT:` in `notes.md` (use `GRAPH_DRIFT: none` when clean).
@@ -103,4 +103,4 @@ Allowed **ONLY** when `JUDGE_VERDICT: PASS` AND the developer gives explicit app
 3. Update `status.md`: `STATUS: APPROVED`, `APPROVED_BY: <developer>`, `APPROVED_AT: <ISO-8601>`, then refresh `UPDATED:` with `check-design.sh --touch-status`.
 4. **Chicken-and-egg resolution:**
    - If the repo is **already** on this work item's feature branch, also copy `.linqx/design/<work-item>/approved.md` to `docs/designs/<work-item>/approved.md`.
-   - If not yet on the feature branch (the normal case before `linqx-dev-loop`), leave it at `.linqx/design/<work-item>/approved.md`: `linqx-dev-loop` `S0 DESIGN-GATE` validates it before `S1 REQUEST`/`S2 BRANCH`, and `S2 BRANCH` commits it to `docs/designs/<work-item>/approved.md` on the new feature branch.
+   - If not yet on the feature branch, leave it at `.linqx/design/<work-item>/approved.md`. Publishing the approved doc is this plugin's job; no other plugin commits it.

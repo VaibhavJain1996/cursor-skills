@@ -9,7 +9,7 @@ J="$SK/roles/design-judge.md"
 D="$SK/roles/design-diagnoser.md"
 B="$SK/roles/design-builder.md"
 
-assert_file_contains "SKILL version 0.2.1" "$S" "version: 0.2.1"
+assert_file_contains "SKILL version 0.2.2" "$S" "version: 0.2.2"
 assert_file_contains "SKILL immutable request.md" "$S" "request.md"
 assert_file_contains "SKILL precedence rule" "$S" "Developer prompt narrows or overrides ADO"
 assert_file_contains "SKILL Step 3c verification pass" "$S" "Step 3c"

@@ -79,5 +79,5 @@ NEEDS_DIAGNOSIS: no | yes
 
 - **Step 7 (Human Sign-Off)** runs ONLY when `JUDGE_VERDICT: PASS` and the developer explicitly approves.
 - Step 7 writes `.linqx/design/<work-item>/approved.md` with `| Status | Approved, **vX.Y** |` and `| Judge verdict | PASS (round N, <date>) |` and updates `status.md` (`STATUS: APPROVED`, `APPROVED_BY`, `APPROVED_AT`).
-- If the workspace is already on the work item's feature branch, Step 7 may also copy it to `docs/designs/<work-item>/approved.md`. Otherwise, `linqx-dev-loop` `S0 DESIGN-GATE` validates `.linqx/design/<work-item>/approved.md` before `S1 REQUEST`/`S2 BRANCH`, and `S2 BRANCH` commits it to `docs/designs/<work-item>/approved.md` on the new feature branch.
-- For multi-repo stories, the secondary repo's `linqx-dev-loop` can pass `--design-path <path-to-primary-approved.md>` to `check-design-gate.sh`.
+- If the workspace is already on the work item's feature branch, Step 7 may also copy it to `docs/designs/<work-item>/approved.md`. Otherwise, it stays at `.linqx/design/<work-item>/approved.md`. Publishing the approved doc is `linqx-design-doc`'s job; no other plugin commits it.
+- For multi-repo stories, the secondary repo's `linqx-dev-loop` can be pointed at the primary repo's approved design with `--design-path` when looking it up at start.

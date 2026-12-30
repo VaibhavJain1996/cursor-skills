@@ -1,4 +1,4 @@
-# linqx-design-doc (v0.2.1)
+# linqx-design-doc (v0.2.2)
 
 LINQX team plugin that produces commit-pinned, line-cited, Judge-verified technical design documents before implementation begins in `linqx-dev-loop`.
 
@@ -11,7 +11,7 @@ LINQX team plugin that produces commit-pinned, line-cited, Judge-verified techni
   - **Design Judge** (`roles/design-judge.md`): fresh, read-only sub-agent (`model: auto`, never resumed) checking **Criterion #0 (Raw-Request Fidelity)** and the **5-part Acceptance Bar** against live pinned code.
   - **Design Diagnoser** (`roles/design-diagnoser.md`): conditional (rounds 1–4 only) — runs only when a `FAIL_ID` repeats across rounds, `NEEDS_DIAGNOSIS: yes`, or `REQ_FIDELITY` fails. On a clear first-time non-`REQ_FIDELITY` FAIL, the Builder revises directly from the Judge's exact section + `file:line` feedback.
   - Round 5 is the final shot; a Round-5 FAIL pauses with `NEEDS_HUMAN` and surfaces `judge-report.md`.
-- **Human sign-off + `linqx-dev-loop` `S0 DESIGN-GATE` handoff**: explicit human approval (only after `JUDGE_VERDICT: PASS`) writes `.linqx/design/<work-item>/approved.md` (and `docs/designs/<work-item>/approved.md` if already on the feature branch, otherwise `linqx-dev-loop` `S2 BRANCH` commits it on the new feature branch).
+- **Human sign-off**: explicit human approval (only after `JUDGE_VERDICT: PASS`) writes `.linqx/design/<work-item>/approved.md` (and `docs/designs/<work-item>/approved.md` if already on the feature branch). Publishing the approved doc is this plugin's job. The plugin runs only when a developer explicitly asks for a design doc, never from `linqx-dev-loop` or because a design doc is missing.
 
 ## What v0.2.1 adds
 - **Fresh `status.md` `UPDATED:` timestamp**: `scripts/check-design.sh --touch-status <status.md>` atomically sets `UPDATED:` to the current ISO-8601 time; the parent runs it after every `status.md` write (every Judge round, Diagnoser invocation, promotion, and approval).
