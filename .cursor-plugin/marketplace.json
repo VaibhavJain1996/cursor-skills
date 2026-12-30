@@ -179,13 +179,13 @@
     {
       "name": "linqx-branching-strategy",
       "source": "team-custom/linqx-branching-strategy",
-      "description": "LINQX team skill + rule: branching, merge and PR promotion strategy for frac-pro-ops (feature from unified_production, merge into release_qa / release_uat / release_preprod, PR to unified_qa / unified_uat / unified_preprod) and the chat-ai branch note",
+      "description": "LINQX team skill + rule: branching, merge and PR promotion strategy for frac-pro-ops (always asks for the source branch when none is named, no default base; merge into release_qa / release_uat / release_preprod, PR to unified_qa / unified_uat / unified_preprod) and the chat-ai branch note",
       "license": "UNLICENSED"
     },
     {
       "name": "linqx-dev-loop",
       "source": "team-custom/linqx-dev-loop",
-      "description": "LINQX team skill + rule + sessionStart hook (v0.2.0): mandatory S0 DESIGN-GATE requiring an approved, Judge-verified design from linqx-design-doc before coding or PR preflight; parent-orchestrated Builder, Judge and Diagnoser sub-agents, a progress file, pause-and-resume for human input, a 5-pass cap, post-loop Code Review + architecture graph gates, and a PR step following linqx-branching-strategy",
+      "description": "LINQX team skill + rule + sessionStart hook (v0.3.0): warn-only S0 DESIGN-CHECK that reads an approved design from the docs/designs branch (never writes or starts a design doc; warns and continues if none); parent-orchestrated Builder, Judge and Diagnoser sub-agents, a progress file, pause-and-resume for human input, a 5-pass cap, post-loop Code Review + architecture graph gates, and branching and PR steps deferred to linqx-branching-strategy",
       "license": "UNLICENSED"
     },
     {
@@ -203,7 +203,7 @@
     {
       "name": "linqx-design-doc",
       "source": "team-custom/linqx-design-doc",
-      "description": "LINQX team skill + rule (v0.2.1): commit-pinned technical design documents with immutable verbatim request.md intake, pluggable section packs, mandatory 7-check live-code verification, and a 3-role 5-round Builder/Judge/Diagnoser review loop (conditional Diagnoser, Criterion #0 raw-request fidelity, zero contradictions with pinned code) plus human sign-off producing approved.md for linqx-dev-loop S0 DESIGN-GATE",
+      "description": "LINQX team skill + rule (v0.3.0): runs when a developer asks for a design doc in any wording; commit-pinned technical design documents with immutable verbatim request.md intake, pluggable section packs, mandatory 7-check live-code verification, and a 3-role 5-round Builder/Judge/Diagnoser review loop, plus human sign-off that publishes approved.md to the docs-only docs/designs branch (read by linqx-dev-loop)",
       "license": "UNLICENSED"
     },
     {
