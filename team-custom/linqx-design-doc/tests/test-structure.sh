@@ -16,18 +16,20 @@ for f in \
   "skills/linqx-design-doc/references/packs/backend-service.md" \
   "skills/linqx-design-doc/references/packs/cross-repo-integration.md" \
   "skills/linqx-design-doc/references/packs/ai-prompt-mcp.md" \
-  "skills/linqx-design-doc/scripts/check-design.sh"; do
+  "skills/linqx-design-doc/scripts/check-design.sh" \
+  "skills/linqx-design-doc/scripts/publish-design.sh"; do
   [ -f "$PLUGIN_ROOT/$f" ] && ok "exists: $f" || fail "exists: $f"
 done
 
 [ -x "$CHECK" ] && ok "check-design.sh is executable" || fail "check-design.sh is executable"
+[ -x "$SK/scripts/publish-design.sh" ] && ok "publish-design.sh is executable" || fail "publish-design.sh is executable"
 
 python3 -c '
 import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["name"] == "linqx-design-doc", d["name"]
-assert d["version"] == "0.2.2", d["version"]
-' "$PLUGIN_ROOT/.cursor-plugin/plugin.json" && ok "plugin.json valid & version 0.2.2" || fail "plugin.json valid & version 0.2.2"
+assert d["version"] == "0.3.0", d["version"]
+' "$PLUGIN_ROOT/.cursor-plugin/plugin.json" && ok "plugin.json valid & version 0.3.0" || fail "plugin.json valid & version 0.3.0"
 
 R="$PLUGIN_ROOT/rules/linqx-design-doc.mdc"
 assert_file_contains "rule has alwaysApply: false" "$R" "alwaysApply: false"

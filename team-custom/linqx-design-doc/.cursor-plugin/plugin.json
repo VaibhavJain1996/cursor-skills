@@ -1,7 +1,7 @@
 {
   "name": "linqx-design-doc",
-  "description": "LINQX team skill + rule (v0.2.2): commit-pinned technical design documents with immutable verbatim request.md intake, pluggable section packs, mandatory 7-check live-code verification, and a 3-role 5-round Builder/Judge/Diagnoser review loop (conditional Diagnoser, Criterion #0 raw-request fidelity, zero contradictions with pinned code) plus human sign-off producing approved.md; runs only when a developer explicitly asks for a design doc",
-  "version": "0.2.2",
+  "description": "LINQX team skill + rule (v0.3.0): commit-pinned technical design documents with immutable verbatim request.md intake, pluggable section packs, mandatory 7-check live-code verification, and a 3-role 5-round Builder/Judge/Diagnoser review loop (conditional Diagnoser, Criterion #0 raw-request fidelity, zero contradictions with pinned code) plus human sign-off producing approved.md, published to the docs/designs branch and attached to the ADO work item; runs only when a developer explicitly asks for a design doc",
+  "version": "0.3.0",
   "author": { "name": "Rishabh Suri" },
   "license": "UNLICENSED",
   "keywords": ["design-doc", "azure-devops", "linqx", "architecture-graph", "design-judge", "sign-off", "section-packs"]

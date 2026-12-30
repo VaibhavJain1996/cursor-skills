@@ -4,10 +4,10 @@ description: "Use whenever a developer asks for a design document for a work ite
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.2.2
+  version: 0.3.0
 ---
 
-# LINQX Technical Design Document (v0.2.2)
+# LINQX Technical Design Document (v0.3.0)
 
 You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pinned, line-cited, **Judge-verified** technical design document in the stable core template plus relevant section packs, and record it as `approved.md` after explicit human sign-off. Run this skill only when a developer explicitly asks for a design doc; never start it from `linqx-dev-loop` or because a design doc is missing.
 
@@ -17,7 +17,7 @@ You are the **parent orchestrator** for `linqx-design-doc`. Produce a commit-pin
   1. **Design Builder** ([roles/design-builder.md](roles/design-builder.md)) — inspects pinned code, runs the Step 3c Verification Pass, and writes/revises `review-vX.Y/round-N/draft.md`.
   2. **Design Judge** ([roles/design-judge.md](roles/design-judge.md)) — **fresh, read-only** sub-agent (`model: auto`, never resumed). Independently spot-checks live pinned code against `request.md` (Criterion #0 Raw-Request Fidelity) and the 5-part Acceptance Bar; writes `review-vX.Y/judge-report.md`.
   3. **Design Diagnoser** ([roles/design-diagnoser.md](roles/design-diagnoser.md)) — **conditional** (`model: auto`, rounds 1–4 only). Invoked ONLY when a `FAIL_ID` repeats across rounds, `NEEDS_DIAGNOSIS: yes`, or `REQ_FIDELITY` fails; writes `review-vX.Y/fix-plan.md`.
-- **Read-only everywhere except `.linqx/design/<work-item>/`** (and `docs/designs/<work-item>/approved.md` at Step 7 if already on the feature branch). Never edit product code, never write to ADO, never push, never touch branches.
+- **Read-only everywhere except `.linqx/design/<work-item>/`.** Never edit product code, never touch branches. The only writes outside it are at Step 7: publishing `approved.md` to the `docs/designs` branch, and (only after the developer agrees) attaching it to the ADO work item.
 
 ## Workflow
 
@@ -101,6 +101,12 @@ Allowed **ONLY** when `JUDGE_VERDICT: PASS` AND the developer gives explicit app
    - `| Judge verdict | PASS (round N, <date>) |`
 2. Write `.linqx/design/<work-item>/approved.md` and verify it passes `bash <skill-dir>/scripts/check-design.sh --approved --notes .linqx/design/<work-item>/notes.md .linqx/design/<work-item>/approved.md`.
 3. Update `status.md`: `STATUS: APPROVED`, `APPROVED_BY: <developer>`, `APPROVED_AT: <ISO-8601>`, then refresh `UPDATED:` with `check-design.sh --touch-status`.
-4. **Chicken-and-egg resolution:**
-   - If the repo is **already** on this work item's feature branch, also copy `.linqx/design/<work-item>/approved.md` to `docs/designs/<work-item>/approved.md`.
-   - If not yet on the feature branch, leave it at `.linqx/design/<work-item>/approved.md`. Publishing the approved doc is this plugin's job; no other plugin commits it.
+4. **Publish to the `docs/designs` branch** (this plugin's job). Never commit the design doc to a feature branch. Run, from the target repo (e.g. `frac-pro-ops`):
+   ```bash
+   bash <skill-dir>/scripts/publish-design.sh <story-id> [--dry-run]
+   ```
+   It checks that `.linqx/design/<story-id>/approved.md` is approved and Judge-passed, fetches `origin/docs/designs`, and commits the file as `docs/designs/<story-id>/approved.md` in a temporary detached worktree (message `docs(design): publish approved design for <story-id> vX.Y`). It then pushes to `docs/designs` only, never with force. The developer's working branch and tree are not switched or dirtied. Use `--dry-run` first to preview.
+   - `RESULT: PUBLISHED` or `RESULT: UNCHANGED`: done.
+   - Branch `docs/designs` missing: it stops and does not create it. Tell the developer and ask Rishabh Suri or Srihari Vellaturi to create it.
+   - Push rejected for permissions: only Rishabh Suri and Srihari Vellaturi can push to `docs/designs`. Tell the developer to ask one of them to publish it. The local `.linqx/design/<story-id>/approved.md` is kept.
+5. **Attach to the ADO work item:** the script prints an `ADO_ATTACH:` line. **Ask the developer before writing to ADO.** If they agree and ADO MCP or REST tools are available, upload `.linqx/design/<story-id>/approved.md` as an attachment and link it to the work item as an `AttachedFile`. If the tools are unavailable, give the developer the manual step: attach the file to the work item in Azure DevOps.

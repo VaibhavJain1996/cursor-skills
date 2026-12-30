@@ -1,4 +1,4 @@
-# linqx-design-doc output files (v0.2.1)
+# linqx-design-doc output files (v0.3.0)
 
 ## Working folder: `.linqx/design/<work-item>/` (local, git-ignored)
 
@@ -21,7 +21,7 @@ The parent ensures `.linqx/` is listed in `.git/info/exclude` before writing any
     fix-plan.md                 # latest Diagnoser fix plan (if any)
   design-v0.1.md                # promoted ONLY after JUDGE_VERDICT: PASS (or surfaced on NEEDS_HUMAN)
   design-v0.2.md                # revision after developer feedback (goes through review-v0.2/ Judge loop)
-  approved.md                   # written at Step 7 on explicit human approval (when not yet on feature branch)
+  approved.md                   # written at Step 7 on explicit human approval; kept locally after publishing
 ```
 
 ### `request.md` (immutable, parent-owned)
@@ -75,9 +75,10 @@ FAIL_IDS: none | F1[REQ_FIDELITY], F2[SEC2_CONTRADICTION]
 NEEDS_DIAGNOSIS: no | yes
 ```
 
-## Approved handoff: `.linqx/design/<work-item>/approved.md` → `docs/designs/<work-item>/approved.md`
+## Approved handoff: `.linqx/design/<story-id>/approved.md` → `docs/designs` branch `docs/designs/<story-id>/approved.md`
 
 - **Step 7 (Human Sign-Off)** runs ONLY when `JUDGE_VERDICT: PASS` and the developer explicitly approves.
 - Step 7 writes `.linqx/design/<work-item>/approved.md` with `| Status | Approved, **vX.Y** |` and `| Judge verdict | PASS (round N, <date>) |` and updates `status.md` (`STATUS: APPROVED`, `APPROVED_BY`, `APPROVED_AT`).
-- If the workspace is already on the work item's feature branch, Step 7 may also copy it to `docs/designs/<work-item>/approved.md`. Otherwise, it stays at `.linqx/design/<work-item>/approved.md`. Publishing the approved doc is `linqx-design-doc`'s job; no other plugin commits it.
+- Step 7 then publishes it with `scripts/publish-design.sh <story-id>` to `docs/designs/<story-id>/approved.md` on the docs-only branch `docs/designs` of the target repo (temporary worktree, no force-push, never committed to a feature branch). If the branch is missing or the push is rejected for permissions, the local `.linqx/design/<story-id>/approved.md` is kept and the developer is told to ask Rishabh Suri or Srihari Vellaturi. Publishing the approved doc is `linqx-design-doc`'s job; no other plugin commits it.
+- After asking the developer, Step 7 attaches `approved.md` to the ADO work item as an `AttachedFile` (or gives the manual step if ADO tools are unavailable).
 - For multi-repo stories, the secondary repo's `linqx-dev-loop` can be pointed at the primary repo's approved design with `--design-path` when looking it up at start.
