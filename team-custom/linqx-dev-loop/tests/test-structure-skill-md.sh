@@ -19,7 +19,7 @@ assert_file_lacks "no separate promotion approval pause" "$S" "promotion-confirm
 assert_file_lacks "no separate PR approval pause" "$S" "pr-confirm"
 assert_contains "S2 delegates to linqx-branching-strategy" "$(grep -F 'S2 BRANCH`:' "$S")" "follow **linqx-branching-strategy** sections 0–1"
 assert_contains "P5 delegates to linqx-branching-strategy" "$(grep -F 'P5 PROMOTE / PR`:' "$S")" "follow **linqx-branching-strategy** (sections 2–6"
-assert_file_contains "PR source and target are release to unified" "$S" 'to `unified_<env>`'
+assert_file_contains "PR step takes source and target as generic parameters" "$SK/references/pr-step.md" '--source <source> --target-branch <target>'
 assert_file_contains "cap note: Why 5" "$S" "**Why 5:**"
 assert_file_contains "cap: exactly 5 total passes" "$S" "exactly 5 total passes"
 bad=""

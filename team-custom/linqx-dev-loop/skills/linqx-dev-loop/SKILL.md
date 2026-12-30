@@ -4,7 +4,7 @@ description: "Use when a developer asks to build, implement or fix a LINQX work 
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 0.3.0
+  version: 0.4.0
 ---
 
 # LINQX dev loop (parent)
@@ -83,7 +83,7 @@ The progress file ([references/progress-file.md](references/progress-file.md)) h
 **Post-loop gates (outside the inner Dev Loop, after a passing pass).** Full steps: [references/post-loop.md](references/post-loop.md).
 10. `P4B CODE REVIEW` (Post-Loop Gate A, max 3 rounds, local only): pin `HEAD` and `review-R/diff.patch` (`git diff -w BASE..HEAD`, exclusions applied) and dispatch a **fresh read-only Code Reviewer** (model `auto`) with `linqx-code-review`'s `roles/code-reviewer.md` (round 2+: prior round's `code-review-report.md`; never `builder-report.md`). Write the `REVIEW R` line. `NO_CHANGE`/`BLOCKED` are never `CLEAN` (retry once, then `STOP blocked`). **High and Medium both block; Low is advisory.** `CLEAN` → P4C. High/Medium on round 1 or 2 → **resume the exact same Builder** to auto-fix, commit and re-run `validate.sh`, then a fresh Code Reviewer for the next round. High/Medium still open after round 3 → `STOP review-cap` (exhaustion report, no PR).
 11. `P4C ARCH GRAPH` (Post-Loop Gate B, once): after Code Review is `CLEAN`. If `graph/` exists, **resume the same Builder** to update `graph/<module>.yaml` (and `graph/_modules.yaml` if a module was added) to the finalized `BASE..HEAD` diff, verify zero secrets in `graph/`, run any repo graph validator, commit and re-run `validate.sh`. Write the `GRAPH` line (`skipped` if no `graph/`) → P5.
-12. `P5 PROMOTE / PR`: promotion, conflict resolution and PR creation follow **linqx-branching-strategy** (sections 2–6; chat-ai note); tracking in [references/pr-step.md](references/pr-step.md). **frac-pro-ops:** feature → `release_<env>` → PR to `unified_<env>`, no confirmation asked. Pause (`W1 WAIT`, role `branching`) only when linqx-branching-strategy itself asks: a conflict touching someone else's code, a production promotion, or the chat-ai merge/PR targets. Append `STATE: PASSED | pass: N | pr: <url|pending manual creation>` → **end**.
+12. `P5 PROMOTE / PR`: promotion, conflict resolution and PR creation follow **linqx-branching-strategy** (sections 2–6; chat-ai note); tracking in [references/pr-step.md](references/pr-step.md). Pause (`W1 WAIT`, role `branching`) only when linqx-branching-strategy itself asks. When linqx-branching-strategy ends this step, append `STATE: PASSED | pass: N | pr: <url|pending manual creation>` → **end**.
 13. `P6 DIAGNOSER` (after passes 1–4 only): fill and dispatch the Diagnoser brief (after a pause: resume the same Diagnoser with `human-input.md`). Parse `DIAGNOSIS`.
     - `NEEDS_HUMAN` → `W1 WAIT` with role `diagnoser` and fix-plan's `Needs human` questions.
     - `FIXABLE` → write the `PASS` line → P0 (next pass).
@@ -131,19 +131,18 @@ Pause (`W1 WAIT`) or `STOP`, and tell the developer.
 - The Builder touched files outside the work item's scope or outside the repo: fail the pass and say so.
 - You want to start a new Builder for post-loop fixes or the graph update instead of resuming the same one, give the Code Reviewer `builder-report.md`, resume a Code Reviewer, let a Low finding block, or treat `NO_CHANGE` or `BLOCKED` as `CLEAN`. Never.
 - You want to tell the Judge what not to flag, give it the Builder's report, soften a NO, or fix code yourself "just this once". Never.
-- You want to push to a `unified_*` branch, force-push, approve, complete or merge a PR into `unified_*` yourself, or touch ADO service hooks. Never.
-- Never merge or pull `release_*` into the feature branch to resolve conflicts; resolve on `release_*`.
+- You want to create or change ADO service hooks, or to break any guardrail in linqx-branching-strategy, including when resolving a conflict. Never.
 
 ## Parent rules
 
 - Never edit code, tests or config. Never edit a sub-agent's report or soften a Judge NO.
-- Branching, promotion and PRs follow linqx-branching-strategy only; after the source-branch card, ask nothing it doesn't ask (section 7). Never push directly to `unified_*`, force-push, or approve, complete or merge PRs into `unified_*` yourself.
+- Branching, promotion and PRs follow linqx-branching-strategy only; after the source-branch card, ask nothing it doesn't ask (section 7). Its guardrails apply to every branch, merge, push and PR.
 - Never change ADO state outside the PR step. Never create or change ADO service hooks.
 - Never print or store a token or PAT in briefs, reports, the progress file or chat.
 
 ## Open items (TODO)
 
 - **Sonar is parked** pending Rishabh's token. `validate.sh` shows S1 as SKIPPED, which never blocks a YES or a pass. See [references/local-sonar.md](references/local-sonar.md).
-- Source branch and promotion: the loop delegates to linqx-branching-strategy (S2, P5), including its card. Promotion differs: frac-pro-ops goes feature → `release_<env>` → PR `release_<env>` → `unified_<env>`; chat-ai keeps its direct feature-branch PR to `BASE_BRANCH`.
+- Source branch and promotion: the loop delegates to linqx-branching-strategy (S2, P5), including its card, for every repo.
 - The hook fired in the Cursor CLI (`--plugin-dir`); `tests/run-all.sh` passes on Linux and macOS. Untested: the Windows path (`run-hook.cmd`, `cygpath`), a marketplace install in the Cursor app, and sub-agent sessions.
 - A second `NEEDS_HUMAN` in one pass isn't spelled out.

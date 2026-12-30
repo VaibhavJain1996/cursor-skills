@@ -218,25 +218,12 @@ X
   printf '# Validation report\n| S1 | all touched | SKIPPED | parked: awaiting Sonar token/setup |\n\nOVERALL: %s\n' "$4" > "$PF_LOOP/pass-1/validation-report.md"
 }
 run_pf() { # run_pf <repo> [extra args]; sets RC, OUT, ERR
-  local repo="$1" source="$PF_WORK" target_env="" previous="" source_overridden=no arg; shift
-  if [ "$repo" = frac-pro-ops ]; then
-    for arg in "$@"; do
-      if [ "$previous" = target-env ]; then target_env="$arg"; previous=""; continue; fi
-      if [ "$previous" = source ]; then source="$arg"; source_overridden=yes; previous=""; continue; fi
-      case "$arg" in
-        --target-env) previous=target-env ;;
-        --source) previous=source ;;
-      esac
-    done
-    if [ "$source_overridden" = no ]; then
-      case "$target_env" in qa|uat|preprod) source="release_$target_env" ;; esac
-    fi
-  fi
+  local repo="$1" source="$PF_WORK" arg previous="" ; shift
+  for arg in "$@"; do
+    if [ "$previous" = --source ]; then source="$arg"; fi
+    previous="$arg"
+  done
   RC=0
-  if [ "$repo" = chat-ai ]; then
-    bash "$PREFLIGHT" --work-item 164772 --repo chat-ai --source "$PF_WORK" --base "$PF_BASE" --loop-dir "$PF_LOOP" "$@" >"$PF_BOTH/out.json" 2>"$PF_BOTH/err.txt" || RC=$?
-  else
-    bash "$PREFLIGHT" --work-item 164772 --repo frac-pro-ops --source "$source" --base "$PF_BASE" --loop-dir "$PF_LOOP" "$@" >"$PF_BOTH/out.json" 2>"$PF_BOTH/err.txt" || RC=$?
-  fi
+  bash "$PREFLIGHT" --work-item 164772 --repo "$repo" --source "$source" --base "$PF_BASE" --loop-dir "$PF_LOOP" "$@" >"$PF_BOTH/out.json" 2>"$PF_BOTH/err.txt" || RC=$?
   OUT="$(cat "$PF_BOTH/out.json")"; ERR="$(cat "$PF_BOTH/err.txt")"
 }

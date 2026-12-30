@@ -22,7 +22,7 @@ BASE_BRANCH: <branch the work branch was cut from | pending until S2>
 BASE: <full 40-char sha | pending until S3>
 STARTED: <ISO 8601 time, Asia/Calcutta, e.g. 2026-12-11T15:40+05:30>
 ```
-`BRANCH`, `BASE_BRANCH` and `BASE` go from `pending` to their value once, during setup, and never change. (`BASE` is the one field beyond the minimum: every diff is `BASE..HEAD`.) The PR target is not stored: the PR step works it out (frac-pro-ops `unified_<env>`, with `release_<env>` as PR source; chat-ai `BASE_BRANCH`).
+`BRANCH`, `BASE_BRANCH` and `BASE` go from `pending` to their value once, during setup, and never change. (`BASE` is the one field beyond the minimum: every diff is `BASE..HEAD`.) The PR source and target are not stored in the header: the PR step takes them from **linqx-branching-strategy**.
 
 ### 2.2 State lines (append-only, the last one is the current state)
 

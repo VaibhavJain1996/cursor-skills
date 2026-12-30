@@ -50,10 +50,7 @@ Only after Code Review is `CLEAN`.
 
 Before any push in P5, the branch being pushed must carry a stamp for its own `HEAD`.
 
-- **chat-ai:** P5 pushes the feature branch, so the P4B stamp (refreshed after a `graph/`-only P4C) applies directly.
-- **frac-pro-ops:** P5 switches to `release_<env>`, merges the feature branch into it and pushes `release_<env>`. That changes `HEAD`, so the feature-branch stamp won't match. After the merge into `release_<env>` (and again after merging `unified_<env>` into `release_<env>` for mergeability, if that happened):
-  - **Fast-forward, or a merge with no conflicts:** no product code was edited on `release_<env>`. Write the stamp for `release_<env>`'s current `HEAD`, then push.
-  - **The merge had conflicts** (resolved on `release_<env>`), or any other edit was made on `release_<env>`: do not stamp. Run linqx-code-review on `release_<env>`'s `HEAD` (diff against `origin/unified_<env>`) before pushing; write the stamp for `release_<env>`'s `HEAD` only if that review is `CLEAN`, otherwise resume the same Builder to fix and re-review.
+- Which branch is pushed follows **linqx-branching-strategy**. The loop stays on the feature branch, so the P4B stamp (refreshed after a `graph/`-only P4C) applies to that branch. If the feature branch changed after review, run linqx-code-review again and write a new stamp only for a `CLEAN` verdict.
 - Never bypass the gate by re-stamping a `HEAD` that contains unreviewed product-code changes.
 
 ## Resume
