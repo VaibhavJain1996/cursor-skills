@@ -166,12 +166,12 @@ assert list(h["hooks"]) == ["beforeShellExecution"], h["hooks"].keys()
 cmds = [e["command"] for e in h["hooks"]["beforeShellExecution"]]
 assert cmds == ["./hooks/run-hook.cmd before-push-review-gate.sh"], cmds
 p = json.load(open(os.path.join(root, ".cursor-plugin", "plugin.json")))
-assert p["hooks"] == "./hooks/hooks.json" and p["version"] == "1.1.0"
+assert p["hooks"] == "./hooks/hooks.json" and p["version"] == "1.1.1"
 for f in ("run-hook.cmd", "before-push-review-gate.sh"):
     assert os.access(os.path.join(root, "hooks", f), os.X_OK), f
     assert b"\r\n" not in open(os.path.join(root, "hooks", f), "rb").read(), f + " CRLF"
 PY
-then ok "hooks.json schema, plugin.json registers hooks (v1.1.0), scripts executable with LF endings"; else fail "hooks.json schema, plugin.json registers hooks (v1.1.0), scripts executable with LF endings"; fi
+then ok "hooks.json schema, plugin.json registers hooks (v1.1.1), scripts executable with LF endings"; else fail "hooks.json schema, plugin.json registers hooks (v1.1.1), scripts executable with LF endings"; fi
 cmp -s "$W" "$PLUGIN_ROOT/../linqx-dev-loop/hooks/run-hook.cmd" && ok "run-hook.cmd matches linqx-dev-loop's wrapper" || fail "run-hook.cmd matches linqx-dev-loop's wrapper"
 bash -n "$H" && ok "before-push-review-gate.sh parses" || fail "before-push-review-gate.sh parses"
 

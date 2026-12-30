@@ -1,4 +1,4 @@
-# linqx-code-review (v1.1.0)
+# linqx-code-review (v1.1.1)
 
 LINQX team plugin for a **strictly local, read-only Code Reviewer**. It reviews the **local diff** (the changed `+` lines only) with the same review brain Code Review Bot applies to Azure DevOps PRs: excluded files, low-risk docs/tests, risky paths, five categories, High/Medium/Low severity, the 17 common issues, and prior-round finding verification against the code at `HEAD`. **High and Medium findings block; Low findings are advisory.**
 

@@ -4,7 +4,7 @@ description: "Use when a developer asks for a local code review of their own bra
 license: UNLICENSED
 metadata:
   author: Rishabh Suri (LINQX team, WalkingTree Technologies)
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 # LINQX code review (local Code Reviewer)
