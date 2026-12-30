@@ -1,0 +1,5 @@
+---
+description: "LINQX plugin ownership: each LINQX plugin owns only its own duty; no copies or overlaps across plugins."
+alwaysApply: true
+---
+Each LINQX plugin owns only its own duty. Do not copy or overlap another plugin's logic or text; defer to the owning plugin by name. Fixes go in the plugin that owns the behavior.
