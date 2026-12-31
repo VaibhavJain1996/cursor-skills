@@ -28,7 +28,7 @@ Repos: Liveplus / MiniFrac / Core+ UI is `Live Plus` / `fracpro-agile`. Classic 
 - Keep product ladders separate. A Liveplus PR does not target Core+ or MiniFrac branches, and the reverse.
 - Never merge one environment main into another. Promotions are env-specific PRs (`fracpro-agile`, `fracprowebsrv`) or pipeline `targetEnvironment` (`scalable-ingest-service`).
 - `fracprowebsrv` has no MiniFrac or Core+ heads. Liveplus and MiniFrac backend use this ladder. Confirm the Core+ backend repo and env main with the tech lead. Use `liveplus-server` only when the tech lead names it.
-- Stale unless the tech lead says otherwise: `fracpro-agile` `main`, `wtt/liveplus/UAT`, `wtt/liveplus/TEST-UAT`; `fracprowebsrv` `liveplus/master`. Ignore backup, `_old`, `*-revert-from-*`, and personal env copies.
+- Ignore backup, `_old`, `*-revert-from-*`, and personal env copies.
 - SI exception: use `release/prod-b9d7613d-kv` only when the tech lead says production is pinned to that snapshot.
 - Core Plus experimental (`experimental-ui`, `experimental-server`, `experimental-engine`, `experimental-libs`): PR to `main` or `coreplus-experimental`. Ask which line (agile Core+ vs experimental) before cutting. Keep those targets separate.
 
