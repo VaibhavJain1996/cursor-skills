@@ -8,8 +8,7 @@
 #
 # Usage:
 #   pr-preflight.sh --work-item <id> --repo <frac-pro-ops|chat-ai> --source <branch> \
-#                   --base <sha> --loop-dir <path> [--target-env <qa|uat|preprod|production>] \
-#                   [--base-branch <branch>] [--push]
+#                   --base <sha> --loop-dir <path> [--target-branch <branch>] [--push]
 #
 # Steps:
 #   1. Gates, all from the latest finished pass, otherwise exit 3 and no JSON:
@@ -19,15 +18,12 @@
 #        - pass-N/judge-report.md has "OVERALL: YES" and pass-N/validation-report.md ends with
 #          "OVERALL: PASS" (a SKIPPED Sonar row is fine: the script's OVERALL already accounts for it).
 #   2. Compute the target, branching on --repo:
-#        frac-pro-ops -> unified_<env> from --target-env qa|uat|preprod (production has no
-#                        release/unified PR branch in this flow: ask the tech lead).
-#        chat-ai      -> the branch the work branch was cut from, passed as --base-branch
-#                        (required; the loop overrides linqx-branching-strategy for chat-ai).
-#      frac-pro-ops requires source release_<env>; chat-ai source naming is noted when nonconventional.
-#   3. With --push (only after the developer approved the PR):
-#      git push --set-upstream origin <source>. For frac-pro-ops source is release_<env>;
-#      for chat-ai source is the feature branch. Never forced. Without --push nothing is pushed.
-#   4. Print JSON to stdout: ok, work_item, repo, source, target, target_status, push,
+#   2. Use --source and --target-branch exactly as given: the parent takes both from linqx-branching-strategy.
+#      The source must be a local feature branch, never a release_* or unified_* branch.
+#      chat-ai source naming is noted when nonconventional.
+#   3. With --push (after the steps linqx-branching-strategy requires, including a clean review):
+#      git push --set-upstream origin refs/heads/<source>:refs/heads/<source>.
+#      Never forced. Without --push nothing is pushed.
 #      remote_url, compare_url, commits, files, judge_report, validation_report, notes.
 #
 # Exit codes: 0 ok, 2 bad usage, 3 verdict check failed, 4 push failed.
@@ -35,9 +31,9 @@
 # read, printed or stored here. Windows: run it as `bash <path>/pr-preflight.sh` from Git Bash.
 set -euo pipefail
 
-work_item="" repo="" source_branch="" base="" loop_dir="" target_env="" base_branch="" push="no"
+work_item="" repo="" source_branch="" base="" loop_dir="" requested_target="" push="no"
 
-usage() { sed -n '2,31p' "$0"; exit 2; }
+usage() { sed -n '2,28p' "$0"; exit 2; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -46,8 +42,7 @@ while [ $# -gt 0 ]; do
     --source)     source_branch="${2:-}"; shift 2 ;;
     --base)       base="${2:-}"; shift 2 ;;
     --loop-dir)   loop_dir="${2:-}"; shift 2 ;;
-    --target-env) target_env="${2:-}"; shift 2 ;;
-    --base-branch)  base_branch="${2:-}"; shift 2 ;;
+    --target-branch) requested_target="${2:-}"; shift 2 ;;
     --push)       push="yes"; shift ;;
     -h|--help)    usage ;;
     *) echo "unknown argument: $1" >&2; usage ;;
@@ -58,9 +53,25 @@ for v in work_item repo source_branch base loop_dir; do
   [ -n "${!v}" ] || { echo "missing --${v//_/-}" >&2; usage; }
 done
 case "$repo" in frac-pro-ops|chat-ai) ;; *) echo "repo must be frac-pro-ops or chat-ai" >&2; exit 2 ;; esac
-case "$target_env" in ""|qa|uat|preprod|production) ;; *) echo "--target-env must be qa, uat, preprod or production" >&2; exit 2 ;; esac
-if [ "$repo" = chat-ai ] && [ -z "$base_branch" ]; then echo "chat-ai needs --base-branch (the branch the work branch was cut from)" >&2; usage; fi
-git rev-parse --verify "${source_branch}^{commit}" >/dev/null 2>&1 || { echo "unknown source branch: $source_branch" >&2; exit 2; }
+# Refuse shared branches as the source, with or without --push.
+source_plain="$(printf '%s' "$source_branch" | tr '[:upper:]' '[:lower:]')"
+case "$source_plain" in refs/heads/*) source_plain="${source_plain#refs/heads/}" ;; heads/*) source_plain="${source_plain#heads/}" ;; esac
+case "$source_plain" in
+  release_*|unified_*|*:*)
+    echo "refusing source branch $source_branch: only a feature branch may be pushed (linqx-branching-strategy)" >&2
+    exit 2 ;;
+esac
+case "$source_branch" in -*|HEAD|@*) echo "source must be a local feature branch: $source_branch" >&2; exit 2 ;; esac
+git check-ref-format "refs/heads/$source_branch" || { echo "invalid source branch: $source_branch" >&2; exit 2; }
+git show-ref --verify --quiet "refs/heads/$source_branch" || { echo "unknown source branch: $source_branch" >&2; exit 2; }
+if [ -n "$requested_target" ]; then
+  git check-ref-format "refs/heads/$requested_target" || { echo "invalid --target-branch: $requested_target" >&2; exit 2; }
+  [ "$requested_target" != "$source_branch" ] || { echo "source and target branches must differ" >&2; exit 2; }
+fi
+if [ -z "$requested_target" ] && { [ "$repo" = chat-ai ] || [ "$push" = yes ]; }; then
+  echo "--target-branch is required (take the target from linqx-branching-strategy)" >&2
+  exit 2
+fi
 git rev-parse --verify "${base}^{commit}" >/dev/null 2>&1 || { echo "unknown --base: $base" >&2; exit 2; }
 
 # A working Python for the JSON (checked first, so nothing is pushed and then fails).
@@ -94,49 +105,27 @@ latest_validation="$loop_dir/pass-$pass_no/validation-report.md"
 [ -f "$latest_validation" ] || { echo "no validation-report.md next to the judge report; refusing" >&2; exit 3; }
 tail -n 1 "$latest_validation" | grep -q '^OVERALL: PASS' || { echo "validation did not end OVERALL: PASS; refusing" >&2; exit 3; }
 
-# 2. Target, per repo.
-#    frac-pro-ops: the PR goes from release_<env> INTO unified_<env>. Production has no release branch
-#                  (branching-strategy 5.1): ask the tech lead.
-#    chat-ai:      no release_*/unified_* flow: the PR goes back into the branch the work branch was cut
-#                  from (--base-branch, recorded as BASE_BRANCH in progress.md).
-target="" target_status=""
+# 2. Source and target come from linqx-branching-strategy through the caller.
+target="$requested_target" target_status=""
 notes=()
-if [ "$repo" = "frac-pro-ops" ]; then
-  if [ -z "$target_env" ]; then
-    target_status="no target environment given: ask the developer (qa, uat or preprod)"
-  elif [ "$target_env" = production ]; then
-    target_status="production has no release branch (branching-strategy 5.1): ask the tech lead"
-    notes+=("production has no release_* branch: ask the tech lead for the target")
-  else
-    expected_source="release_${target_env}"
-    [ "$source_branch" = "$expected_source" ] || {
-      echo "frac-pro-ops source must be $expected_source (the promoted release branch)" >&2
-      exit 2
-    }
-    target="unified_${target_env}"
-    # Branch names can change (branching-strategy 0.2): check the branch exists locally or as origin/<name>.
-    if git rev-parse --verify --quiet "${target}^{commit}" >/dev/null || git rev-parse --verify --quiet "origin/${target}^{commit}" >/dev/null; then
-      target_status="unified_${target_env} (PR target)"
-    else
-      target_status="unified_${target_env} (PR target), but not found locally: fetch, or confirm the branch name with the developer"
-      notes+=("${target} was not found locally or as origin/${target}")
-    fi
-  fi
-else
+if [ "$repo" = "chat-ai" ]; then
   if ! printf '%s' "$source_branch" | grep -Eq '^(story/us|task|fix|feature)[-/][a-z0-9]'; then
     notes+=("source branch ${source_branch} doesn't follow the chat-ai convention story/us-<id>-<short-desc> (or task/, fix/, feature/)")
   fi
-  target="$base_branch"
-  target_status="${base_branch} (the branch the work branch was cut from, BASE_BRANCH)"
-  if ! git rev-parse --verify --quiet "${target}^{commit}" >/dev/null && ! git rev-parse --verify --quiet "origin/${target}^{commit}" >/dev/null; then
-    notes+=("${target} was not found locally or as origin/${target}")
-  fi
+fi
+if [ -z "$target" ]; then
+  target_status="no target branch given: follow linqx-branching-strategy"
+elif git rev-parse --verify --quiet "refs/remotes/origin/${target}^{commit}" >/dev/null || git rev-parse --verify --quiet "refs/heads/${target}^{commit}" >/dev/null; then
+  target_status="${target} (PR target)"
+else
+  target_status="${target} (PR target), but not found locally: fetch, or confirm the branch name with the developer"
+  notes+=("${target} was not found locally or as origin/${target}")
 fi
 
 # 3. Push the feature branch (never forced), only when asked to.
 pushed="no"
 if [ "$push" = "yes" ]; then
-  git push --set-upstream origin "$source_branch" >&2 || { echo "push failed" >&2; exit 4; }
+  git push --set-upstream origin "refs/heads/$source_branch:refs/heads/$source_branch" >&2 || { echo "push failed" >&2; exit 4; }
   pushed="yes"
 fi
 

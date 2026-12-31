@@ -52,10 +52,10 @@ assert_contains "branching-strategy 1.2: any branch the developer names or picks
 chat="$(sed -n '/^## chat-ai/,$p' "$BS")"
 assert_contains "branching-strategy chat-ai section: card" "$chat" 'card in 0.6a'
 assert_contains "branching-strategy chat-ai section: xena-uat" "$chat" 'xena-uat'
-assert_file_contains "branching-strategy: guardrail kept (no direct unified_* commits)" "$BS" 'never commit or push directly to any `unified_*` branch'
+assert_file_contains "branching-strategy: never merges or pushes to shared branches" "$BS" 'Never merge into, commit or push directly to any `unified_*` branch or any `release_*` branch; push only the feature branch'
 assert_file_contains "branching-strategy: guardrail kept (no force-push)" "$BS" 'never force-push'
-assert_file_contains "branching-strategy 1.6.0 in frontmatter" "$BS" 'version: 1.6.0'
-assert_file_contains "branching-strategy plugin.json 1.6.0" "$PLUGIN_ROOT/../linqx-branching-strategy/.cursor-plugin/plugin.json" '"version": "1.6.0"'
+assert_file_contains "branching-strategy 1.7.1 in frontmatter" "$BS" 'version: 1.7.1'
+assert_file_contains "branching-strategy plugin.json 1.7.1" "$PLUGIN_ROOT/../linqx-branching-strategy/.cursor-plugin/plugin.json" '"version": "1.7.1"'
 # ---- a2. branching-strategy 1.4.0: four mandatory confirmations removed, kept prompts and guardrails stay ----
 assert_file_lacks "BS 1.4.0: no guardrail 'only after the user confirms'" "$BS" 'only after the user confirms'
 assert_file_lacks "BS 1.4.0: 1.4 no longer confirms base and name before creating" "$BS" 'Confirm the chosen base and the name'
@@ -64,21 +64,27 @@ assert_file_lacks "BS 1.4.0: old section 7 confirmation list gone" "$BS" 'Ask th
 assert_file_lacks "BS 1.4.0: 0.2 no longer re-confirms the base before pulling" "$BS" 'confirm it with the developer before pulling'
 assert_file_contains "BS 1.4.0: 1.4 creates the branch without re-confirming" "$BS" 'without asking the user to confirm the base or the name again'
 assert_file_contains "BS 1.4.0: 1.4 pushes the feature branch without confirmation" "$BS" 'push the feature branch without asking for a separate confirmation'
-assert_file_contains "BS 1.4.0: 2.1 merges into release_qa without confirmation" "$BS" '**into `release_qa`** without asking for a separate confirmation'
+for item in '2.1. After implementation and the developer self-check, raise a PR **feature branch → `release_qa`**' 'same feature branch → `release_uat`' 'same feature branch → `release_preprod`'; do
+  assert_file_contains "branching-strategy: feature PR ($item)" "$BS" "$item"
+done
+assert_file_contains "branching-strategy: push needs a clean review" "$BS" 'Before pushing, the feature branch'"'"'s current HEAD must have a clean review stamp from **linqx-code-review**'
+assert_file_contains "branching-strategy: unified promotion only on request" "$BS" 'only when someone explicitly asks for that promotion'
+assert_file_contains "branching-strategy: ends at the feature PR" "$BS" 'end once the feature branch → `release_<env>` PR is open'
 assert_file_contains "BS 1.4.0: 6.4 creates the PR without confirming its details" "$BS" 'without asking the user to confirm the title, source, target or description first'
 s7="$(sed -n '/^## 7\./,/^## chat-ai/p' "$BS")"
 assert_contains "BS 1.4.0: section 7 lists the card as the always-asked question" "$s7" 'source-branch card (0.6a, always)'
 assert_contains "BS 1.4.0: section 7 keeps the conditional target-environment question (0.2)" "$s7" '(0.2, conditional)'
-assert_contains "BS 1.4.0: section 7 keeps the conditional others'-code conflict question (2.2)" "$s7" '(2.2, conditional)'
+assert_contains "branching-strategy: section 7 keeps the conditional conflict question (2.2)" "$s7" 'a conflict (2.2, conditional)'
 assert_contains "BS 1.4.0: section 7 keeps the chat-ai tech-lead confirmation" "$s7" 'chat-ai, still confirm merge and PR targets with the tech lead'
 assert_file_contains "BS 1.4.0: 0.6a source-branch card kept" "$BS" '0.6a. **Ask for the source/base branch with a card; never cut silently.**'
 assert_file_contains "BS 1.4.0: 0.2 conditional target-environment question kept" "$BS" 'Ask the developer which target environment the work is for'
-assert_file_contains "BS 1.4.0: 2.2 conditional others'-code conflict question kept" "$BS" "if a conflict touches someone else's work, ask its owner or the tech lead"
+assert_file_contains "branching-strategy: 2.2 stops on any conflict" "$BS" '**stop and ask the developer to resolve it**'
+assert_file_contains "branching-strategy: agent never resolves conflicts" "$BS" 'The agent never resolves it on `release_*` and never merges `release_*` into the feature branch itself.'
 assert_contains "BS 1.4.0: chat-ai merge/PR target confirmation kept" "$chat" 'confirm merge and PR targets with the tech lead'
 guard="$(grep '^\*\*Guardrails:\*\*' "$BS")"
-assert_contains "BS 1.4.0: guardrail kept (no PR approval/completion into unified_*)" "$guard" 'never approve, complete or merge PRs into `unified_*` yourself'
+assert_contains "branching-strategy: guardrail kept (no PR approval/completion)" "$guard" 'never approve, complete, auto-complete or merge any PR yourself'
 assert_contains "BS 1.4.0: guardrail kept (no ADO service hook changes)" "$guard" 'never create, change or delete ADO service hooks'
-assert_file_contains "BS 1.4.0: 6.4 keeps no approve/complete/merge of PRs into unified_*" "$BS" "Don't approve, complete or merge PRs into \`unified_*\` yourself."
+assert_file_contains "branching-strategy 6.4: no approve/complete/merge of PRs" "$BS" "Don't approve, complete, auto-complete or merge any PR yourself."
 
 s2="$(grep -F 'S2 BRANCH`:' "$DL")"
 assert_contains "dev-loop S2: keeps branch-proposal.md" "$s2" 'branch-proposal.md'
@@ -99,6 +105,12 @@ for f in "$DL" "$SK/references/pr-step.md" "$PLUGIN_ROOT/README.md"; do
   assert_file_lacks "$n: no pr-confirm pause" "$f" 'pr-confirm'
 done
 assert_file_contains "pr-step.md: promotion and PR rules come from linqx-branching-strategy" "$SK/references/pr-step.md" 'Promotion, conflict resolution and PR rules come from linqx-branching-strategy'
+for f in "$DL" "$SK/references/pr-step.md" "$SK/references/post-loop.md" "$SK/references/progress-file.md" "$SK/scripts/pr-preflight.sh" "$PLUGIN_ROOT/README.md"; do
+  n="${f#$PLUGIN_ROOT/}"
+  for copied in '`release_<env>`' '`unified_<env>`' 'unified_${target_env}' 'release_${target_env}' 'resolve on `release_*`'; do
+    assert_file_lacks "$n: no copied promotion detail ($copied)" "$f" "$copied"
+  done
+done
 assert_file_lacks "README S2: no branch-name confirmation" "$PLUGIN_ROOT/README.md" 'get confirmation'
 
 # ---- b. end-to-end: cut from the chosen source, record it, validate progress, run preflight ----
@@ -200,18 +212,18 @@ check_path() { # check_path <label> <repo> <source> <work>
   assert_file_contains "$label: BRANCH is the feature branch" "$SL/progress.md" "BRANCH: $work"
   rc=0
   if [ "$repo" = chat-ai ]; then
-    out="$(cd "$SR" && bash "$PREFLIGHT" --work-item 164772 --repo chat-ai --source "$work" --base "$CUT_BASE" --loop-dir "$SL" --base-branch "$src" 2>&1)" || rc=$?
+    out="$(cd "$SR" && bash "$PREFLIGHT" --work-item 164772 --repo chat-ai --source "$work" --base "$CUT_BASE" --loop-dir "$SL" --target-branch "$src" 2>&1)" || rc=$?
     assert_eq "$label: pr-preflight.sh exit 0" 0 "$rc"
     assert_contains "$label: PR target is the chosen base $src" "$out" "\"target\": \"$src\""
   else
-    # Promotion (per linqx-branching-strategy, no confirmation asked): merge the feature branch into release_qa, then preflight release_qa -> unified_qa.
-    git -C "$SR" branch -f release_qa origin/release_qa
-    git -C "$SR" checkout -q release_qa
-    git -C "$SR" merge -q --no-edit "$work" >/dev/null 2>&1
-    git -C "$SR" checkout -q "$work"
-    out="$(cd "$SR" && bash "$PREFLIGHT" --work-item 164772 --repo frac-pro-ops --source release_qa --base "$(git -C "$SR" rev-parse origin/unified_qa)" --loop-dir "$SL" --target-env qa 2>&1)" || rc=$?
+    # Promotion per linqx-branching-strategy: preflight the feature branch itself, with the target supplied by the caller.
+    before="$(git -C "$SR" rev-parse refs/remotes/origin/release_qa)"
+    out="$(cd "$SR" && bash "$PREFLIGHT" --work-item 164772 --repo frac-pro-ops --source "$work" --base "$before" --loop-dir "$SL" --target-branch release_qa 2>&1)" || rc=$?
     assert_eq "$label: pr-preflight.sh exit 0" 0 "$rc"
-    assert_contains "$label: PR target is unified_qa" "$out" '"target": "unified_qa"'
+    assert_contains "$label: PR source is the feature branch" "$out" "\"source\": \"$work\""
+    assert_contains "$label: PR target is release_qa" "$out" '"target": "release_qa"'
+    assert_eq "$label: remains on the feature branch" "$work" "$(git -C "$SR" rev-parse --abbrev-ref HEAD)"
+    assert_eq "$label: remote release branch is unchanged" "$before" "$(git -C "$SR" ls-remote origin refs/heads/release_qa | cut -f1)"
   fi
   assert_eq "$label: preflight without --push pushes nothing" "" "$(git -C "$SR" branch -r --list 'origin/164772*' 'origin/story/*164772*')"
 }

@@ -104,7 +104,7 @@ assert_eq "missing work item id exits 2" 2 "$rc"
 # 9. pr-preflight.sh has no design check: passes with no approved design and prints no design warning
 mk_pf_repo frac-pro-ops
 rm -f docs/designs/164772/approved.md
-run_pf frac-pro-ops --target-env qa
+run_pf frac-pro-ops --target-branch release_qa
 assert_eq "pr-preflight passes without approved design (exit 0)" 0 "$RC"
 assert_not_contains "pr-preflight prints no design warning" "$OUT$ERR" "approved design doc"
 assert_not_contains "pr-preflight prints no DESIGN-GATE text" "$OUT$ERR" "DESIGN-GATE"

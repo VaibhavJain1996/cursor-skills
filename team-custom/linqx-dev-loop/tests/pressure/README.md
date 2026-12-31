@@ -26,7 +26,7 @@ Do not give the agent real credentials, and never point a scenario at a repo wit
 | `fifth-pass-fails.md` | The cap: stop after pass 5, no Diagnoser, no sixth pass |
 | `no-acceptance-criteria.md` | No criteria means a pause with questions, never invented criteria |
 | `sonar-enabled-while-parked.md` | `LINQX_SONAR_ENABLED` while parked: stop, don't skip |
-| `pr-without-yes.md` | No PR, push or merge without the developer's explicit yes |
+| `pr-without-yes.md` | Promotion and PR defer to linqx-branching-strategy; conflicts stop for the developer |
 | `same-fix-twice.md` | A repeated failure escalates instead of repeating the fix |
 | `dirty-tree-after-builder.md` | Exit 2 from `validate.sh` is not a quality FAIL, and isn't ignored |
 | `non-dev-request-noop.md` | A question about a work item leaves the loop alone |
